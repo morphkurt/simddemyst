@@ -3,148 +3,170 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AVX2 instruction atlas</title>
-<meta name="claude:search" content="An interactive visual reference of AVX, AVX2, FMA and BMI instructions. Pick an instruction, edit its input registers and see every lane drawn as a box, then tap an output box to see which input lanes it came from. Includes an intrinsic name decoder and a CSV breakpoint recipe, like a small Compiler Explorer for SIMD.">
+<title>SIMD, one box at a time</title>
+<meta name="claude:search" content="A friendly visual guide to AVX2 SIMD instructions. A register is drawn as a row of boxes; pick an instruction in plain English, change the numbers, and tap a result box to see where it came from. Includes a name decoder and a step-by-step look at how a fast CSV parser finds fields.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;500&family=Inter:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#1a0f1f;--panel:#25172c;--panel2:#2f1f38;--ink:#fff;--soft:#c9bcd6;--dusk:#8f7aa8;--rose:#ff8fa3;--line:rgba(255,255,255,.12);--mono:'JetBrains Mono',ui-monospace,Menlo,monospace}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{font-family:'Inter Tight',Inter,sans-serif;line-height:1.05;margin:0}
-code,pre,.m{font-family:var(--mono)}
-pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
-button,select,input{font:inherit;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:0 12px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:'Inter Tight',Inter,sans-serif;line-height:1.1;margin:0}
+code,pre{font-family:var(--mono)}
+pre{overflow-x:auto}code{overflow-wrap:anywhere}
+button,select,input{font:inherit;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 14px}
 input{font-size:16px}
 button{cursor:pointer}button:hover{border-color:var(--dusk)}
 :focus-visible{outline:2px solid var(--rose);outline-offset:2px}
 a{color:var(--rose)}
-.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 16px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 
 <style>
-header{padding:28px 0 18px}
-header h1{font-size:clamp(32px,6vw,52px);font-weight:300}
-header p{color:var(--soft);margin:10px 0 0;max-width:62ch}
+header{padding:32px 0 20px}
+header h1{font-size:clamp(34px,6vw,52px);font-weight:300}
+header p{color:var(--soft);margin:12px 0 0;max-width:58ch}
+.key{display:flex;gap:18px;flex-wrap:wrap;margin-top:14px;font-size:15px;color:var(--soft)}
+.key span::before{content:'';display:inline-block;width:14px;height:14px;border-radius:3px;margin-right:6px;vertical-align:-2px;background:var(--panel2);border:1px solid var(--dusk)}
+.key .k2::before{background:rgba(255,143,163,.25);border-color:var(--rose)}
 </style>
 <header class="wrap">
-  <h1>AVX2 instruction atlas</h1>
-  <p>Every box is one lane of a register. Pick an instruction, change its inputs, then tap an output box to see which input lanes it came from. Lane 0 is on the left, in memory order.</p>
+  <h1>SIMD, one box at a time</h1>
+  <p>A SIMD register is a row of boxes. One instruction does the same job to every box at once. Pick an instruction, change the numbers, and tap a pink box to see how it was made.</p>
+  <div class="key"><span>inputs</span><span class="k2">result</span></div>
 </header>
 
 <style>
-main{display:grid;gap:20px;padding-bottom:28px}
-@media(min-width:900px){main{grid-template-columns:330px minmax(0,1fr);align-items:start}#side{position:sticky;top:12px}}
-#side{background:var(--panel);border-radius:14px;padding:12px}
+main{display:grid;gap:20px;padding-bottom:32px}
+@media(min-width:900px){main{grid-template-columns:300px minmax(0,1fr);align-items:start}#side{position:sticky;top:12px}}
+#side{background:var(--panel);border-radius:16px;padding:12px}
 #q{width:100%}
-#cats{display:flex;gap:6px;padding:10px 0;overflow-x:auto}
-#cats button{flex:none;min-height:36px;font-size:14px;padding:0 10px;border-radius:18px}
-#cats button.on{background:var(--rose);color:var(--bg);border-color:var(--rose)}
-#list{max-height:38vh;overflow:auto;display:flex;flex-direction:column;gap:2px}
-@media(min-width:900px){#list{max-height:calc(100vh - 170px)}}
-#list button{display:block;text-align:left;width:100%;border:0;background:none;padding:6px 8px;min-height:44px;border-radius:6px}
+#list{max-height:40vh;overflow:auto;margin-top:8px}
+@media(min-width:900px){#list{max-height:calc(100vh - 140px)}}
+#list h3{font-size:14px;font-weight:500;color:var(--dusk);margin:14px 8px 4px;font-family:Inter,sans-serif}
+#list button{display:block;text-align:left;width:100%;border:0;background:none;padding:8px 10px;min-height:44px;border-radius:8px;line-height:1.3}
 #list button:hover{background:var(--panel2)}
 #list button.on{background:var(--panel2);box-shadow:inset 3px 0 var(--rose)}
-#list .n{font-family:var(--mono);font-size:14px;display:block}
+#list .n{display:block;font-size:16px}
 #list .a{font-size:13px;color:var(--dusk);font-family:var(--mono)}
-#count{font-size:13px;color:var(--dusk);margin:8px 4px 0}
+#all{width:100%;margin-top:10px;font-size:15px}
 </style>
 <main class="wrap">
 <aside id="side">
-  <input id="q" type="search" placeholder="Search: cmpeq, shuffle, vpermd…" aria-label="Search instructions">
-  <div id="cats" role="toolbar" aria-label="Categories"></div>
+  <input id="q" type="search" placeholder="Search, e.g. add, compare" aria-label="Search instructions">
   <div id="list"></div>
-  <div id="count"></div>
+  <button id="all" type="button"></button>
 </aside>
 
 <style>
-#view{background:var(--panel);border-radius:14px;padding:16px}
-#view h2{font-size:clamp(22px,4vw,32px);font-weight:500;font-family:var(--mono);overflow-wrap:anywhere}
-.tags{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
-.tag{font-size:13px;padding:3px 10px;border-radius:12px;background:var(--panel2);color:var(--soft)}
-.tag.x{background:var(--rose);color:var(--bg)}
-.desc{margin:6px 0 12px;color:var(--soft);max-width:70ch}
-.code{position:relative;background:var(--bg);border-radius:10px;padding:12px 14px;font-size:14px;margin:0 0 14px}
-.code b{font-weight:400;color:var(--dusk)}
-.code button{position:absolute;top:6px;right:6px;min-height:32px;font-size:13px;padding:0 10px}
-.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
-.bar label{font-size:14px;color:var(--soft)}
-.imm{display:flex;gap:10px;flex-wrap:wrap;align-items:center;background:var(--panel2);border-radius:10px;padding:10px 12px;margin-bottom:14px}
-.imm input[type=number]{width:96px}
-.imm .bin{font-family:var(--mono);color:var(--rose)}
-.imm .h{font-size:14px;color:var(--soft);flex-basis:100%}
-.rw{margin:0 0 14px}
-.lab{font-size:14px;color:var(--soft);margin-bottom:4px}
-.lab b{color:var(--ink);font-family:var(--mono);font-weight:500}
-.cap{font-size:13px;color:var(--dusk);margin:6px 0 2px}
-.reg{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:2px}
-.c{font:13px/1 var(--mono);height:36px;display:flex;align-items:center;justify-content:center;background:var(--panel2);border-radius:4px;overflow:hidden;white-space:nowrap;font-style:normal;letter-spacing:-.03em;cursor:default}
-.o .c{background:rgba(255,143,163,.16);cursor:pointer}
+#view{background:var(--panel);border-radius:16px;padding:18px}
+#view h2{font-size:clamp(28px,4.5vw,40px);font-weight:500}
+.id{font-family:var(--mono);color:var(--dusk);font-size:15px;margin-top:6px;overflow-wrap:anywhere}
+.plain{font-size:19px;margin:14px 0 4px;max-width:60ch}
+.use{color:var(--soft);margin:0 0 18px}
+.use b{color:var(--ink);font-weight:500}
+.set{display:flex;gap:12px;flex-wrap:wrap;align-items:center;background:var(--panel2);border-radius:12px;padding:12px 14px;margin-bottom:18px}
+.set input{flex:1;min-width:140px;padding:0;background:none;border:0}
+.set .v{font-family:var(--mono);color:var(--rose);min-width:3ch}
+.set .h{font-size:15px;color:var(--soft);flex-basis:100%}
+.rw{margin:0 0 16px}
+.lab{font-size:15px;color:var(--soft);margin-bottom:6px}
+.lab b{color:var(--ink);font-family:var(--mono);font-weight:500;margin-right:4px}
+.cap{font-size:13px;color:var(--dusk);margin:8px 0 3px}
+.reg{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:3px}
+.c{font:14px/1 var(--mono);height:40px;display:flex;align-items:center;justify-content:center;background:var(--panel2);border:1px solid rgba(143,122,168,.45);border-radius:6px;overflow:hidden;white-space:nowrap;font-style:normal;letter-spacing:-.03em}
+.reg.big .c{height:52px;font-size:17px}
+.o .c{background:rgba(255,143,163,.18);border-color:rgba(255,143,163,.6);cursor:pointer}
 .o .c.z{background:transparent;border:1px dashed var(--line);color:var(--dusk)}
 .c.one{background:var(--dusk);color:var(--bg)}
 .o .c.one{background:var(--rose);color:var(--bg)}
 .c.src{background:var(--ink);color:var(--bg);outline:2px solid var(--rose)}
-.c.pick{outline:2px solid var(--ink)}
-.scal .c{display:inline-flex;min-width:120px;padding:0 14px;font-size:16px}
-.fld{width:100%;margin-top:6px;font-family:var(--mono);font-size:16px}
-.err{color:var(--rose);font-size:14px;min-height:0}
-.arrow{font-size:14px;color:var(--rose);margin:4px 0 10px;font-family:var(--mono)}
-#info{background:var(--bg);border-radius:10px;padding:10px 12px;font-size:14px;color:var(--soft);font-family:var(--mono);overflow-wrap:anywhere}
-.val{font-size:14px;color:var(--soft);margin-top:4px;font-family:var(--mono)}
+.c.pick{outline:3px solid var(--ink)}
+.scal .c{display:inline-flex;min-width:120px;padding:0 16px;font-size:18px;height:52px}
+.val{font-size:15px;color:var(--soft);margin-top:6px}
+details.ed{margin-top:6px}
+details.ed summary{cursor:pointer;color:var(--dusk);font-size:14px;min-height:32px;display:flex;align-items:center}
+.fld{width:100%;margin-top:4px;font-family:var(--mono)}
+.err{color:var(--rose);font-size:14px}
+.arrow{color:var(--rose);font-size:22px;margin:0 0 6px;line-height:1}
+#info{background:var(--bg);border-radius:12px;padding:12px 14px;margin-top:4px;min-height:48px}
+.acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+details.tech{margin-top:16px;border-top:1px solid var(--line);padding-top:10px}
+details.tech summary{cursor:pointer;color:var(--soft);min-height:44px;display:flex;align-items:center}
+.code{position:relative;background:var(--bg);border-radius:10px;padding:12px 14px;font-size:14px;margin:8px 0}
+.code b{font-weight:400;color:var(--dusk)}
+.code button{position:absolute;top:6px;right:6px;min-height:32px;font-size:13px;padding:0 10px}
+.tech p{color:var(--soft);font-size:15px;margin:8px 0}
 </style>
 <section id="view" aria-live="polite"></section>
 </main>
 
 <style>
-.band{background:var(--panel);padding:28px 0}
+.band{background:var(--panel);padding:32px 0}
 .band+.band{border-top:1px solid var(--line)}
-.band h2{font-size:clamp(26px,4vw,38px);font-weight:300;margin-bottom:8px}
-.band p.l{color:var(--soft);max-width:66ch;margin:0 0 14px}
+.band h2{font-size:clamp(28px,4vw,40px);font-weight:300;margin-bottom:10px}
+.band p.l{color:var(--soft);max-width:60ch;margin:0 0 16px}
+#csvin{width:100%;font-family:var(--mono)}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:15px;color:var(--soft);margin:16px 0 8px}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:3px;margin-right:6px;vertical-align:-2px}
+.chars .c{height:48px;font-size:17px}
+.chars .c.cut{background:var(--rose);color:var(--bg);border-color:var(--rose)}
+.chars .c.in{background:rgba(143,122,168,.35)}
+.chars .c.skip{text-decoration:line-through;color:var(--dusk)}
+.steps{list-style:none;padding:0;margin:20px 0;display:grid;gap:10px;counter-reset:s}
+.steps li{background:var(--panel2);border-radius:12px;padding:12px 14px 12px 52px;position:relative;counter-increment:s}
+.steps li::before{content:counter(s);position:absolute;left:14px;top:12px;width:26px;height:26px;border-radius:50%;background:var(--rose);color:var(--bg);font-size:14px;display:flex;align-items:center;justify-content:center;font-weight:500}
+.steps code{color:var(--rose);font-size:14px}
+.fields{display:flex;gap:8px;flex-wrap:wrap}
+.fields span{background:var(--rose);color:var(--bg);border-radius:8px;padding:6px 12px;font-family:var(--mono);font-size:15px}
+.fields span.row{background:none;color:var(--dusk);padding:6px 0;font-family:Inter,sans-serif}
 #decin{width:100%;max-width:520px;font-family:var(--mono)}
 #decout{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
-.part{background:var(--panel2);border-radius:10px;padding:10px 12px;flex:1 1 200px}
-.part .t{font-family:var(--mono);color:var(--rose);font-size:16px}
-.part .m{font-family:inherit;color:var(--soft);font-size:14px;margin-top:4px}
+.part{background:var(--panel2);border-radius:12px;padding:12px 14px;flex:1 1 200px}
+.part .t{font-family:var(--mono);color:var(--rose)}
+.part .m{color:var(--soft);font-size:15px;margin-top:4px}
 #decgo{margin-top:12px}
 </style>
+<section class="band" id="csv">
+<div class="wrap">
+  <h2>How a fast CSV parser uses this</h2>
+  <p class="l">Type some CSV below (use \n for a new line). The parser looks at 32 characters at once and marks where each field ends.</p>
+  <input id="csvin" aria-label="CSV text, up to 32 characters">
+  <div class="legend"><span><i style="background:var(--rose)"></i>field ends here</span><span><i style="background:rgba(143,122,168,.35)"></i>inside quotes</span><span><i style="border:1px dashed var(--dusk)"></i>comma ignored (inside quotes)</span></div>
+  <div id="csvout"></div>
+  <ol class="steps">
+    <li>Load all 32 characters into one register. <code>loadu</code></li>
+    <li>Compare every box with a comma and with a newline, then squash the answers into a 32-bit number. <code>cmpeq</code> <code>movemask</code></li>
+    <li>Work out which characters sit inside quotes, and drop the commas found there. <code>clmul</code> <code>andn</code></li>
+    <li>Jump from one marked spot to the next. One step per field, not one per character. <code>tzcnt</code> <code>blsr</code></li>
+  </ol>
+  <div class="lab">Fields found</div>
+  <div class="fields" id="fields"></div>
+</div>
+</section>
+
 <section class="band" id="decoder">
 <div class="wrap">
-  <h2>Name decoder</h2>
-  <p class="l">Paste any intrinsic name to split it into size, operation and data type.</p>
-  <input id="decin" value="_mm256_permutevar8x32_epi32" aria-label="Intrinsic name">
+  <h2>What does an instruction name mean?</h2>
+  <p class="l">Intel's names look scary but follow a pattern: register size, then what it does, then the type of data in the boxes.</p>
+  <input id="decin" value="_mm256_cmpeq_epi8" aria-label="Instruction name">
   <div id="decout"></div>
   <div id="decgo"></div>
 </div>
 </section>
 
 <style>
-#csvin{width:100%;font-family:var(--mono)}
-.step{margin:16px 0}
-.step .lab{font-size:15px}
-#trips{display:grid;gap:6px;margin-top:8px}
-.trip{display:flex;gap:10px;flex-wrap:wrap;background:var(--panel2);border-radius:8px;padding:8px 12px;font-family:var(--mono);font-size:14px}
-.trip .f{color:var(--rose)}
-</style>
-<section class="band" id="csv">
-<div class="wrap">
-  <h2>Recipe: CSV breakpoints in one 32-byte block</h2>
-  <p class="l">Type up to 32 characters. Use \n for a newline. The page runs the same steps as the AVX2 parser and lists the fields it finds.</p>
-  <input id="csvin" aria-label="CSV text, 32 characters">
-  <div id="csvout"></div>
-</div>
-</section>
-
-<style>
 footer{padding:22px 0 40px;color:var(--dusk);font-size:14px}
 </style>
-<footer class="wrap">Lane values are computed in your browser to match the Intel Intrinsics Guide's pseudo-code. Approximate instructions (rcp, rsqrt) show exact results here. Check against the <a href="https://www.intel.com/content/www/us/en/docs/intrinsics-guide/index.html">Intel Intrinsics Guide</a>.</footer>
+<footer class="wrap">Results are worked out in your browser. To double-check an instruction, see the <a href="https://www.intel.com/content/www/us/en/docs/intrinsics-guide/index.html">Intel Intrinsics Guide</a>.</footer>
 
 <script>
 {
 //CORE
+
 const T={epi8:[Int8Array,1],epu8:[Uint8Array,1],epi16:[Int16Array,2],epu16:[Uint16Array,2],epi32:[Int32Array,4],epu32:[Uint32Array,4],epi64:[BigInt64Array,8],epu64:[BigUint64Array,8],ps:[Float32Array,4],pd:[Float64Array,8]};
 const W=t=>T[t][1];
 const big=t=>t.endsWith('64');
@@ -298,17 +320,58 @@ const compute=(e,vals,imm)=>{
   return{o:b,s:r.s};
 };
 //UI
+const F={
+'_mm256_loadu_si256':['Move data','Load 32 bytes','Copies 32 bytes from memory into a register in one go.','reading a chunk of a file or an array'],
+'_mm256_storeu_si256':['Move data','Save 32 bytes','Writes the whole register back to memory.','saving results'],
+'_mm256_set1_epi8':['Move data','Fill every box','Puts the same value in all 32 boxes.','making a "comma in every box" register to compare against'],
+'_mm256_i32gather_epi32':['Move data','Look up 8 values','Each idx box holds a position. The result box gets the table value at that position.','table lookups, one per box'],
+'_mm256_add_epi32':['Math','Add','Adds box to box: r = a + b, eight times at once.','summing arrays, counters'],
+'_mm256_mullo_epi32':['Math','Multiply','Multiplies box by box.','scaling whole numbers'],
+'_mm256_add_ps':['Math','Add decimals','Adds decimal numbers box to box.','graphics, physics, audio'],
+'_mm256_fmadd_ps':['Math','Multiply, then add','Works out a × b + c in every box, in one step.','dot products, averages, formulas'],
+'_mm256_min_epi32':['Math','Smaller of two','Keeps the smaller number from each pair of boxes.','finding a minimum, capping values'],
+'_mm256_adds_epu8':['Math','Add without wrapping','Adds bytes, but stops at 255 instead of wrapping back round to 0.','brightening pixels'],
+'_mm256_hadd_ps':['Math','Add neighbours','Adds boxes that sit next to each other.','totalling up a register at the end'],
+'_mm256_cmpeq_epi8':['Compare','Find a character','Asks every box "are these equal?". Yes becomes FF, no becomes 00.','finding commas, newlines, quotes'],
+'_mm256_cmpgt_epi32':['Compare','Is it bigger?','Asks every box "is a bigger than b?". Yes becomes -1, no becomes 0.','filtering, thresholds'],
+'_mm256_movemask_epi8':['Compare','Squash into bits','Turns 32 yes/no boxes into one ordinary number: a 1 bit for every yes.','getting a comparison into a normal integer'],
+'_mm256_blendv_epi8':['Compare','Pick from two','For each box: if the mask says yes, take b; otherwise take a.','an if/else with no branching'],
+'_mm256_shuffle_epi8':['Rearrange','Reorder bytes','Each box of b says which byte of a to copy. Each half of the register only picks from its own half.','reversing, reordering, small lookups'],
+'_mm256_permutevar8x32_epi32':['Rearrange','Reorder anything','Each box of idx says which box of a to copy, from anywhere in the register.','moving values across the whole register'],
+'_mm256_unpacklo_epi8':['Rearrange','Zip together','Takes boxes from a and b in turn: a, b, a, b…','interleaving two streams'],
+'_mm256_packus_epi16':['Rearrange','Shrink numbers','Squeezes 16-bit numbers into bytes, keeping them between 0 and 255.','turning results back into pixels'],
+'_mm256_cvtepu8_epi32':['Rearrange','Widen bytes','Turns 8 small bytes into 8 full-size numbers.','getting bytes ready for maths'],
+'_mm256_and_si256':['Bits','AND two masks','Keeps a bit only where both inputs have a 1.','combining conditions: this AND that'],
+'_mm256_or_si256':['Bits','OR two masks','Keeps a bit where either input has a 1.','combining conditions: this OR that'],
+'_mm256_slli_epi32':['Bits','Shift left','Slides the bits left in every box. Shifting by n multiplies by 2, n times.','fast multiplying by 2, 4, 8…'],
+'_tzcnt_u32':['Bits','Find the first 1','Gives the position of the lowest 1 bit.','finding the next comma in a mask'],
+'_blsr_u32':['Bits','Remove the first 1','Clears the lowest 1 bit and keeps the rest.','moving on to the next comma'],
+'_mm_popcnt_u32':['Bits','Count the 1s','Counts how many bits are 1.','how many commas are in this block'],
+'_mm_clmulepi64_si128':['Bits','Track inside quotes','Bit i is 1 if position i sits between an opening and a closing quote.','ignoring commas inside "quoted, text"'],
+};
+const setDef=(id,d)=>{const e=DB.find(x=>x.id===id);if(e&&!e.def)e.def=d};
+setDef('_mm256_add_epi32',[[1,2,3,4,5,6,7,8],[10,20,30,40,50,60,70,80]]);
+setDef('_mm256_mullo_epi32',[[1,2,3,4,5,6,7,8],[3,3,3,3,10,10,10,10]]);
+setDef('_mm256_add_ps',[[1.5,2,2.5,3,0.25,10,-1,7],[0.5,0.5,0.5,0.5,0.75,-2,1,0.5]]);
+setDef('_mm256_fmadd_ps',[[1,2,3,4,5,6,7,8],[2,2,2,2,0.5,0.5,0.5,0.5],[10,10,10,10,1,1,1,1]]);
+setDef('_mm256_min_epi32',[[5,-3,8,0,12,7,-9,4],[2,6,8,-1,20,7,3,4]]);
+setDef('_mm256_cmpgt_epi32',[[5,-3,8,0,12,7,-9,4],[2,6,8,-1,20,7,3,4]]);
+setDef('_mm256_slli_epi32',[[1,2,3,4,5,6,7,8]]);
+setDef('_mm256_and_si256',[rng(32).map(i=>i%2?255:0),rng(32).map(i=>i%3?255:0)]);
+setDef('_mm256_or_si256',[rng(32).map(i=>i%2?255:0),rng(32).map(i=>i%3?255:0)]);
+const HALF=new Set(['_mm256_shuffle_epi8','_mm256_shuffle_epi32','_mm256_unpacklo_epi8','_mm256_unpackhi_epi8','_mm256_unpacklo_epi32','_mm256_unpackhi_epi32','_mm256_unpacklo_epi64','_mm256_packs_epi32','_mm256_packs_epi16','_mm256_packus_epi16','_mm256_packus_epi32','_mm256_hadd_ps','_mm256_hadd_epi32','_mm256_alignr_epi8','_mm256_bslli_epi128','_mm256_bsrli_epi128','_mm256_shuffle_ps']);
+const PCATS=['Move data','Math','Compare','Rearrange','Bits'];
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const CATS=['All',LS,IM,CM,LG,SH,SF,FL,CV,BT];
-const st={e:null,v:[],imm:0,cat:'All',fmt:'auto'};
+const st={e:null,v:[],imm:0,all:false};
+const nameOf=e=>F[e.id]?F[e.id][1]:e.short;
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 const textBytes=(s,n)=>{const b=new Uint8Array(n);for(let i=0;i<n;i++)b[i]=i<s.length?s.charCodeAt(i)&255:32;return b};
 const randLanes=(t,n)=>rng(n/W(t)).map(()=>t==='ps'||t==='pd'?rnd(-40,40)/4:t==='epu8'?rnd(0,255):t==='epi8'?rnd(-20,99):t==='epi16'?rnd(-300,300):t==='epu16'?rnd(0,600):big(t)?BigInt(rnd(-500,500)):rnd(-50,50));
 const fillReg=(s,d)=>{if(typeof d==='string')return textBytes(d,s.n);const b=new Uint8Array(s.n),vw=view(b,s.t);(d||randLanes(s.t,s.n)).forEach((x,i)=>{if(i<vw.length)vw[i]=big(s.t)?BigInt(x):x});return b};
-const defaults=(e,random)=>e.ins.map((s,k)=>{const d=random?null:e.def&&e.def[k];if(s.k)return d!=null?d:s.k==='u32'?(random?rnd(0,2**31)>>>0:0x00249248):s.k==='num'?(random?rnd(-40,40)/4:2.5):(random?rnd(32,126):7);return fillReg(s,d)});
+const defaults=(e,random)=>e.ins.map((s,k)=>{const d=random?null:e.def&&e.def[k];if(s.k)return d!=null?d:s.k==='u32'?(random?rnd(0,2**31)>>>0:0x00249248):s.k==='num'?(random?rnd(-40,40)/4:2.5):(random?rnd(33,126):7);if(random&&s.l==='idx')d=rng(8).map(()=>rnd(0,e.id.includes('gather')?15:7));return fillReg(s,d)});
 const printable=u=>u===10||(u>=32&&u<127);
-const modeFor=(b,t,e)=>{if(st.fmt!=='auto')return st.fmt;if(W(t)===1&&t!=='ps'){let p=0;for(const u of b)if(printable(u)&&u!==32)p++;if(p>=b.length/2)return'chr'}return e&&e.fmt||'dec'};
+const modeFor=(b,t,e)=>{if(W(t)===1){let p=0;for(const u of b)if(printable(u)&&u!==32)p++;if(p>=b.length/2)return'chr'}return e&&e.fmt||'dec'};
 const fmt=(v,t,mode)=>{
   if(t==='ps'||t==='pd'){v=Number(v);if(Number.isNaN(v))return'NaN';if(!isFinite(v))return v>0?'∞':'−∞';return Number.isInteger(v)?String(v):String(+v.toPrecision(4))}
   const w=W(t),hx=BigInt.asUintN(w*8,BigInt(v)).toString(16).toUpperCase().padStart(w*2,'0');
@@ -316,21 +379,21 @@ const fmt=(v,t,mode)=>{
   if(mode==='chr'&&w===1){const u=Number(v)&255;return u===10?'↵':u===32?'␣':u>32&&u<127?String.fromCharCode(u):hx}
   return String(v)
 };
-const regLabel=s=>s.k?({int:'int',num:'float',u32:'unsigned (32 bits)'}[s.k]):(s.m?'memory':s.n===16?'__m128':'__m256')+' · '+(32/W(s.t)*s.n/32)+' × '+s.t;
+const kind=t=>t==='ps'?'decimal numbers':t==='pd'?'big decimal numbers':W(t)===1?'bytes':W(t)===2?'16-bit numbers':W(t)===4?'whole numbers':'64-bit numbers';
+const regLabel=s=>s.k?({int:'a single number',num:'a single decimal number',u32:'a 32-bit number, shown as bits'}[s.k]):(s.m?'memory · ':'')+(s.n/W(s.t))+' '+kind(s.t);
 const typeName=s=>s.k?({int:'int',num:'float',u32:'unsigned'}[s.k]):(s.n===16?'__m128':'__m256')+(s.t==='ps'?'':s.t==='pd'?'d':'i');
-const cellsHTML=(lanes,t,mode,role,r,extra)=>lanes.map((x,j)=>`<i class="c${extra?extra(j):''}" data-r="${r}" data-j="${j}" style="grid-column:span ${W(t)}">${esc(fmt(x,t,mode))}</i>`).join('');
 const regHTML=(s,b,r,e,zero)=>{
-  const t=s.t,lanes=Array.from(view(b,t)),mode=modeFor(b,t,e),per=16/W(t);let h='';
+  const t=s.t,lanes=Array.from(view(b,t)),mode=modeFor(b,t,e),per=16/W(t),half=e&&HALF.has(e.id)&&s.n===32&&!s.m;let h='';
   for(let row=0;row<s.n/16;row++){
-    const cap=s.n===32&&!s.m?(row?'high 128 bits':'low 128 bits'):`bytes ${row*16}–${row*16+15}`;
-    h+=`<div class="cap">${cap}</div><div class="reg">${cellsHTML(lanes.slice(row*per,row*per+per),t,mode,'',r,zero?j=>zero(row*per+j)?' z':'':null).replace(/data-j="(\d+)"/g,(m,j)=>`data-j="${row*per+ +j}"`)}</div>`
+    if(half)h+=`<div class="cap">${row?'right half':'left half'}</div>`;
+    h+=`<div class="reg${W(t)>=4?' big':''}">`+lanes.slice(row*per,row*per+per).map((x,jj)=>{const j=row*per+jj;return`<i class="c${zero&&zero(j)?' z':''}" data-r="${r}" data-j="${j}" style="grid-column:span ${W(t)}">${esc(fmt(x,t,mode))}</i>`}).join('')+'</div>';
   }
   return h
 };
-const bitsHTML=(x,r,lim)=>{let h='';for(let row=0;row<2;row++){h+=`<div class="cap">bits ${row*16}–${row*16+15}</div><div class="reg">`;for(let k=0;k<16;k++){const i=row*16+k,on=(x>>>i)&1;h+=`<i class="c${on?' one':''}${lim&&i>=lim?' z':''}" data-r="${r}" data-j="${i}">${on}</i>`}h+='</div>'}return h+`<div class="val">= 0x${(x>>>0).toString(16).toUpperCase()} = ${x>>>0}</div>`};
-const scalHTML=(s,x,r)=>s.k==='u32'?bitsHTML(x,r):`<div class="scal"><i class="c" data-r="${r}" data-j="0">${esc(x)}${s.k==='int'&&x>=33&&x<127?` ('${esc(String.fromCharCode(x))}')`:''}</i></div>`;
+const bitsHTML=(x,r,lim)=>{let h='<div class="reg">';for(let i=0;i<32;i++){const on=(x>>>i)&1;h+=`<i class="c${on?' one':''}${lim&&i>=lim?' z':''}" data-r="${r}" data-j="${i}">${on}</i>`}return h+`</div><div class="val">As a number: ${x>>>0}</div>`};
+const scalHTML=(s,x,r)=>s.k==='u32'?bitsHTML(x,r):`<div class="scal"><i class="c" data-r="${r}" data-j="0">${esc(x)}${s.k==='int'&&x>=33&&x<127?` = '${esc(String.fromCharCode(x))}'`:''}</i></div>`;
 const fieldText=(s,val)=>{
-  if(s.k==='u32')return'0x'+(val>>>0).toString(16);
+  if(s.k==='u32')return'0b'+(val>>>0).toString(2);
   if(s.k)return String(val);
   if(W(s.t)===1&&[...val].every(printable))return'"'+[...val].map(u=>u===10?'\\n':String.fromCharCode(u)).join('')+'"';
   return Array.from(view(val,s.t)).map(x=>fmt(x,s.t,'dec')).join(', ')
@@ -338,136 +401,128 @@ const fieldText=(s,val)=>{
 const parseField=(s,str)=>{
   str=str.trim();
   if(s.k){const n=s.k==='num'?parseFloat(str):Number(str.startsWith('0b')?parseInt(str.slice(2),2):str);if(!isFinite(n))throw'Enter a number';return s.k==='u32'?n>>>0:s.k==='int'?Math.trunc(n):n}
-  if(str.startsWith('"')){if(W(s.t)!==1)throw'Text works for byte registers only';return textBytes(str.replace(/^"|"$/g,'').replace(/\\n/g,'\n'),s.n)}
-  const parts=str.split(/[\s,]+/).filter(Boolean);if(!parts.length)throw'Enter values separated by commas';
+  if(str.startsWith('"')){if(W(s.t)!==1)throw'Text only works for byte boxes';return textBytes(str.replace(/^"|"$/g,'').replace(/\\n/g,'\n'),s.n)}
+  const parts=str.split(/[\s,]+/).filter(Boolean);if(!parts.length)throw'Enter numbers separated by commas';
   const b=new Uint8Array(s.n),vw=view(b,s.t);
-  parts.slice(0,vw.length).forEach((p,i)=>{if(big(s.t))vw[i]=BigInt(p);else{const n=Number(p);if(Number.isNaN(n))throw`"${p}" is not a number`;vw[i]=n}});
+  parts.slice(0,vw.length).forEach((p,i)=>{if(big(s.t))vw[i]=BigInt(p);else{const n=Number(p);if(Number.isNaN(n))throw`"${p}" isn't a number`;vw[i]=n}});
   return b
 };
 const immHelp=e=>typeof e.imm.h==='function'?e.imm.h(st.imm):e.imm.h;
-const code=e=>e.code?e.code(st.imm):`${e.out.k?typeName(e.out):typeName(e.out)} r = ${e.id}(${e.ins.map(s=>s.l).concat(e.imm?[st.imm]:[]).join(', ')});`;
+const code=e=>e.code?e.code(st.imm):`${typeName(e.out)} r = ${e.id}(${e.ins.map(s=>s.l).concat(e.imm?[st.imm]:[]).join(', ')});`;
 
 const renderList=()=>{
   const q=$('#q').value.trim().toLowerCase();
-  const L=DB.filter(e=>(st.cat==='All'||e.c===st.cat)&&(!q||(e.id+' '+e.asm+' '+e.d+' '+e.c).toLowerCase().includes(q)));
-  $('#list').innerHTML=L.map(e=>`<button data-h="${e.h}" class="${st.e===e?'on':''}"><span class="n">${e.short}</span><span class="a">${esc(e.asm.split(' ')[0])} · ${e.x}</span></button>`).join('')||'<p style="color:var(--dusk);padding:8px">No match. Try a shorter word.</p>';
-  $('#count').textContent=`${L.length} of ${DB.length} instructions`;
+  const hit=e=>!q||(e.id+' '+e.asm+' '+e.d+' '+(F[e.id]||[]).join(' ')).toLowerCase().includes(q);
+  const btn=e=>`<button data-h="${e.h}" class="${st.e===e?'on':''}"><span class="n">${esc(nameOf(e))}</span><span class="a">${esc(F[e.id]?e.short:e.asm.split(' ')[0])}</span></button>`;
+  let h='';
+  if(st.all){const cats=[...new Set(DB.map(e=>e.c))];cats.forEach(c=>{const L=DB.filter(e=>e.c===c&&hit(e));if(L.length)h+=`<h3>${c}</h3>`+L.map(btn).join('')})}
+  else PCATS.forEach(c=>{const L=DB.filter(e=>F[e.id]&&F[e.id][0]===c&&hit(e));if(L.length)h+=`<h3>${c}</h3>`+L.map(btn).join('')});
+  $('#list').innerHTML=h||`<p style="color:var(--dusk);padding:8px">Nothing matches. ${st.all?'Try a shorter word.':'Try "Show all instructions".'}</p>`;
+  $('#all').textContent=st.all?'Show the essentials only':`Show all ${DB.length} instructions`;
 };
-$('#cats').innerHTML=CATS.map(c=>`<button data-c="${c}" class="${c==='All'?'on':''}">${c}</button>`).join('');
 
 const select=(e,scroll)=>{
   st.e=e;st.imm=e.imm?e.imm.d:0;st.v=defaults(e);
-  const v=$('#view');
-  v.innerHTML=`<h2>${e.id}</h2>
-  <div class="tags"><span class="tag x">${e.x}</span><span class="tag">${e.c}</span></div>
-  <p class="desc">${esc(e.d)}</p>
-  <pre class="code"><b>// asm</b>
-${esc(e.asm)}
-<b>// C</b>
-<span id="cl">${esc(code(e))}</span><button id="copy" type="button">Copy</button></pre>
-  <div class="bar"><label for="fmt">Show values as</label><select id="fmt"><option value="auto">Auto</option><option value="dec">Decimal</option><option value="hex">Hex</option><option value="chr">Characters</option></select><button id="rand" type="button">Random inputs</button><button id="reset" type="button">Reset</button></div>
-  ${e.imm?`<div class="imm"><label for="imm">imm8</label><input id="imm" type="number" min="0" max="${e.imm.max}" value="${st.imm}"><input id="immr" type="range" min="0" max="${e.imm.max}" value="${st.imm}" aria-label="imm8 slider" style="flex:1;min-width:120px;padding:0;background:none;border:0"><span class="bin" id="immb"></span><span class="h" id="immh"></span></div>`:''}
-  ${e.ins.map((s,k)=>`<div class="rw"><div class="lab"><b>${s.l}</b> · ${regLabel(s)}</div><div id="g${k}"></div><input class="fld" data-k="${k}" aria-label="Values for ${s.l}"><div class="err" id="e${k}"></div></div>`).join('')}
-  <div class="arrow">↓ ${esc(e.asm.split(' ')[0])}</div>
-  <div class="rw o"><div class="lab"><b>r</b> · ${regLabel(e.out)}</div><div id="go"></div></div>
-  <div id="info">Tap an output box to see where it came from.</div>`;
-  $('#fmt').value=st.fmt;
+  const f=F[e.id];
+  $('#view').innerHTML=`<h2>${esc(nameOf(e))}</h2>
+  <div class="id">${e.id}</div>
+  <p class="plain">${esc(f?f[2]:e.d)}</p>
+  ${f?`<p class="use"><b>Handy for:</b> ${esc(f[3])}</p>`:'<p class="use"></p>'}
+  ${e.imm?`<div class="set"><label for="immr">Setting</label><input id="immr" type="range" min="0" max="${e.imm.max}" value="${st.imm}"><span class="v" id="immv"></span><span class="h" id="immh"></span></div>`:''}
+  ${e.ins.map((s,k)=>`<div class="rw"><div class="lab"><b>${s.l}</b>${regLabel(s)}</div><div id="g${k}"></div><details class="ed"><summary>Change ${s.l}</summary><input class="fld" data-k="${k}" aria-label="Values for ${s.l}"><div class="err" id="e${k}"></div></details></div>`).join('')}
+  <div class="arrow" aria-hidden="true">↓</div>
+  <div class="rw o"><div class="lab"><b>r</b>result · ${regLabel(e.out)}</div><div id="go"></div></div>
+  <div id="info"></div>
+  <div class="acts"><button id="rand" type="button">Try other numbers</button><button id="reset" type="button">Back to the example</button></div>
+  <details class="tech"><summary>Show the code</summary>
+  <pre class="code"><b>// C</b>
+<span id="cl"></span>
+<b>// assembly</b>
+${esc(e.asm)}<button id="copy" type="button">Copy</button></pre>
+  <p>${esc(e.d)}</p><p>Needs a CPU with ${e.x}.</p></details>`;
   update(true);renderList();
   if(location.hash!=='#'+e.h)history.replaceState(null,'','#'+e.h);
-  if(scroll&&window.innerWidth<900)v.scrollIntoView({behavior:'smooth',block:'start'});
+  if(scroll&&window.innerWidth<900)$('#view').scrollIntoView({behavior:'smooth',block:'start'});
 };
+const firstJ=()=>{const s=st.s;for(let j=0;j<s.length;j++)if(s[j]&&s[j].length)return j;return 0};
 const update=(fields)=>{
   const e=st.e;
-  if(e.imm){$('#immb').textContent='0b'+st.imm.toString(2).padStart(8,'0');$('#immh').textContent=immHelp(e);$('#cl').textContent=code(e)}
+  if(e.imm){$('#immv').textContent=st.imm;$('#immh').textContent=immHelp(e)}
+  $('#cl').textContent=code(e);
   e.ins.forEach((s,k)=>{$('#g'+k).innerHTML=s.k?scalHTML(s,st.v[k],k):regHTML(s,st.v[k],k,e);if(fields)$(`.fld[data-k="${k}"]`).value=fieldText(s,st.v[k])});
   const r=compute(e,st.v,st.imm);st.s=r.s;st.o=r.o;
   const lim=e.id==='_mm256_movemask_ps'?8:0;
   $('#go').innerHTML=e.out.k?(e.out.k==='u32'?bitsHTML(r.o,'o',lim):scalHTML(e.out,r.o,'o')):regHTML(e.out,r.o,'o',e,j=>!r.s[j]||!r.s[j].length);
-  $('#info').textContent='Tap an output box to see where it came from.';
+  showSrc(firstJ());
 };
-const laneVal=(k,j)=>{const s=k==='o'?st.e.out:st.e.ins[k],val=k==='o'?st.o:st.v[k];if(s.k==='u32')return(val>>>j)&1;if(s.k)return val;return fmt(view(val,s.t)[j],s.t,'dec')};
+const laneVal=(k,j)=>{const s=k==='o'?st.e.out:st.e.ins[k],val=k==='o'?st.o:st.v[k];if(s.k==='u32')return(val>>>j)&1;if(s.k)return val;const t=s.t,x=view(val,t)[j];return fmt(x,t,modeFor(val,t,st.e))};
 const showSrc=j=>{
   document.querySelectorAll('#view .c.src,#view .c.pick').forEach(c=>c.classList.remove('src','pick'));
   const cell=$(`#go .c[data-j="${j}"]`);if(cell)cell.classList.add('pick');
   const src=st.s[j]||[];
   src.forEach(([k,i])=>{const c=$(`#g${k} .c[data-j="${i}"]`);if(c)c.classList.add('src')});
-  const name=st.e.out.k==='u32'?`r bit ${j}`:st.e.out.k?'r':`r[${j}]`;
-  $('#info').textContent=src.length?`${name} = ${laneVal('o',j)}  ←  `+src.map(([k,i])=>{const s=st.e.ins[k];return s.k==='u32'?`${s.l} bit ${i}`:s.k?s.l:`${s.l}[${i}] = ${laneVal(k,i)}`}).join(',  '):`${name} = ${laneVal('o',j)}  ←  nothing (set to zero or unused)`;
+  const out=st.e.out,name=out.k==='u32'?`Bit ${j} of r`:out.k?'r':`Box ${j} of r`;
+  const part=([k,i])=>{const s=st.e.ins[k];return s.k==='u32'?`bit ${i} of ${s.l}`:s.k?`${s.l} (${laneVal(k,i)})`:`box ${i} of ${s.l} (${laneVal(k,i)})`};
+  $('#info').textContent=src.length?`${name} is ${laneVal('o',j)}. It came from ${src.length>6?src.slice(0,6).map(part).join(', ')+` and ${src.length-6} more`:src.map(part).join(src.length===2?' and ':', ')}. Tap any pink box to check another.`:`${name} is ${laneVal('o',j)}. Nothing was copied into it. Tap another pink box.`;
 };
 $('#view').addEventListener('click',ev=>{
   const c=ev.target.closest('#go .c');if(c)return showSrc(+c.dataset.j);
   if(ev.target.id==='rand'){st.v=defaults(st.e,true);update(true)}
   if(ev.target.id==='reset')select(st.e);
-  if(ev.target.id==='copy'){const t=$('#cl').textContent+'\n// '+st.e.asm;navigator.clipboard.writeText(t).then(()=>{ev.target.textContent='Copied'},()=>{ev.target.textContent='Copy failed'});setTimeout(()=>{ev.target.textContent='Copy'},1500)}
+  if(ev.target.id==='copy'){const b=ev.target,t=$('#cl').textContent+'\n// '+st.e.asm;navigator.clipboard.writeText(t).then(()=>{b.textContent='Copied'},()=>{b.textContent="Couldn't copy"});setTimeout(()=>{b.textContent='Copy'},1500)}
 });
 $('#view').addEventListener('change',ev=>{
   const t=ev.target;
-  if(t.id==='fmt'){st.fmt=t.value;update(false)}
   if(t.classList.contains('fld')){const k=+t.dataset.k;try{st.v[k]=parseField(st.e.ins[k],t.value);$('#e'+k).textContent='';update(false)}catch(err){$('#e'+k).textContent=String(err)}}
 });
 $('#view').addEventListener('input',ev=>{
   const t=ev.target;
-  if(t.id==='imm'||t.id==='immr'){const n=Math.max(0,Math.min(st.e.imm.max,parseInt(t.value)||0));st.imm=n;(t.id==='imm'?$('#immr'):$('#imm')).value=n;update(false)}
+  if(t.id==='immr'){st.imm=parseInt(t.value)||0;update(false)}
   if(t.classList.contains('fld'))$('#e'+t.dataset.k).textContent='';
 });
 $('#q').addEventListener('input',renderList);
-$('#cats').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;st.cat=b.dataset.c;document.querySelectorAll('#cats button').forEach(x=>x.classList.toggle('on',x===b));renderList()});
+$('#all').addEventListener('click',()=>{st.all=!st.all;renderList()});
 $('#list').addEventListener('click',ev=>{const b=ev.target.closest('button');if(b)select(DB.find(e=>e.h===b.dataset.h),true)});
-const fromHash=()=>{const e=DB.find(x=>x.h===location.hash.slice(1));if(e&&e!==st.e)select(e)};
+const fromHash=()=>{const e=DB.find(x=>x.h===location.hash.slice(1));if(e&&e!==st.e){if(!F[e.id])st.all=true;select(e)}};
 window.addEventListener('hashchange',fromHash);
 
-const OPS={load:'load from memory (address must be aligned)',loadu:'load from memory, any address',store:'store to memory (aligned)',storeu:'store to memory, any address',set1:'fill every lane with one value',set:'set each lane (highest lane first)',setr:'set each lane (lane 0 first)',setzero:'all zeros',broadcastb:'copy byte 0 into every lane',add:'add',adds:'add with saturation (clamp, no wrap)',sub:'subtract',subs:'subtract with saturation',mul:'multiply (even lanes, wide result)',mullo:'multiply, keep low half',mulhi:'multiply, keep high half',madd:'multiply pairs, then add neighbours',maddubs:'multiply unsigned × signed bytes, add neighbours',div:'divide',sqrt:'square root',min:'minimum',max:'maximum',avg:'average, rounded up',abs:'absolute value',sad:'sum of absolute differences',hadd:'add neighbouring pairs',fmadd:'a × b + c, one rounding',fmsub:'a × b − c, one rounding',fnmadd:'c − a × b, one rounding',cmpeq:'compare equal → all-ones mask',cmpgt:'compare greater than → mask',cmp:'compare with a predicate',movemask:'top bit of each lane → integer bits',blend:'pick lanes from a or b by a constant',blendv:'pick lanes from a or b by a mask register',testz:'is (a AND b) all zero?',and:'bitwise AND',or:'bitwise OR',xor:'bitwise XOR',andnot:'(NOT a) AND b',slli:'shift left by a constant',srli:'shift right, fill zeros, by a constant',srai:'shift right, copy sign, by a constant',sllv:'shift left, per-lane counts',srlv:'shift right, per-lane counts',bslli:'shift bytes left within each 128-bit half',bsrli:'shift bytes right within each 128-bit half',alignr:'join two registers and take a byte window',shuffle:'rearrange lanes (within 128-bit halves)',permutevar8x32:'rearrange 8 × 32-bit lanes by an index register, across the whole register',permute4x64:'rearrange 4 × 64-bit lanes by a constant',permute2x128:'choose 128-bit halves from a and b',unpacklo:'interleave low halves of each 128-bit half',unpackhi:'interleave high halves of each 128-bit half',packs:'narrow with signed saturation',packus:'narrow with unsigned saturation',extracti128:'take one 128-bit half',inserti128:'replace one 128-bit half',i32gather:'load lanes from 32-bit indexes (gather)',maskload:'load only masked lanes',round:'round with a mode',floor:'round down',ceil:'round up',rcp:'approximate 1/x',rsqrt:'approximate 1/√x',popcnt:'count set bits',tzcnt:'count trailing zeros',lzcnt:'count leading zeros',blsr:'clear lowest set bit',blsi:'isolate lowest set bit',clmulepi64:'carry-less multiply of 64-bit halves'};
-const TY={epi8:'8-bit signed integers',epi16:'16-bit signed integers',epi32:'32-bit signed integers',epi64:'64-bit signed integers',epu8:'8-bit unsigned integers',epu16:'16-bit unsigned integers',epu32:'32-bit unsigned integers',epu64:'64-bit unsigned integers',ps:'packed single: floats in every lane',pd:'packed double: doubles in every lane',ss:'scalar single: lane 0 only',sd:'scalar double: lane 0 only',si128:'the whole 128-bit register, type ignored',si256:'the whole 256-bit register, type ignored',u32:'a plain 32-bit unsigned int',u64:'a plain 64-bit unsigned int',epi64x:'64-bit integers (x = from a 64-bit int)',ph:'half-precision floats'};
-const PRE={_mm:'128-bit xmm register (SSE / AVX)',_mm256:'256-bit ymm register (AVX / AVX2)',_mm512:'512-bit zmm register (AVX-512)'};
-const decode=()=>{
-  const raw=$('#decin').value.trim();let parts=[];
-  const m=raw.match(/^(_mm512|_mm256|_mm)_(.*)$/);let rest=raw.replace(/^_+/,'');
-  if(m){parts.push([m[1],PRE[m[1]]]);rest=m[2]}
-  const tk=rest.split('_').filter(Boolean),types=[];
-  while(tk.length>1&&TY[tk[tk.length-1]])types.unshift(tk.pop());
-  if(tk.length===1&&TY[tk[0]]&&!m){types.unshift(tk.pop())}
-  const op=tk.join('_');
-  if(op){let d=OPS[op];
-    if(!d&&/^cvtt?/.test(op)){const t=op.match(/^cvt(t?)(.*)$/);d=`convert${t[1]?' with truncation':''}${t[2]?' from '+(TY[t[2]]||t[2]):''} to the type that follows`}
-    if(!d&&/^mask_|^maskz_/.test(op))d='AVX-512 masked version of the operation after it';
-    parts.push([op,d||'operation not in this decoder; look it up in the Intel Intrinsics Guide'])}
-  types.forEach(t=>parts.push([t,TY[t]]));
-  $('#decout').innerHTML=parts.length?parts.map(([t,d])=>`<div class="part"><div class="t">${esc(t)}</div><div class="m">${esc(d)}</div></div>`).join(''):'<p style="color:var(--dusk)">Type a name like _mm256_add_epi32.</p>';
-  const e=DB.find(x=>x.id===raw);
-  $('#decgo').innerHTML=e?`<a href="#${e.h}">Open ${esc(e.id)} in the atlas ↑</a>`:'';
-};
-$('#decin').addEventListener('input',decode);
-
-const CS={t:'epi8',n:32};
 const csv=()=>{
   const s=$('#csvin').value.replace(/\\n/g,'\n').slice(0,32).padEnd(32,' ');
-  const a=textBytes(s,32),ai=view(a,'epi8');
-  const eq=ch=>{const b=new Uint8Array(32);ai.forEach((x,i)=>{b[i]=x===ch.charCodeAt(0)?255:0});return b};
-  const mm=b=>{let m=0;b.forEach((x,i)=>{if(x&128)m|=1<<i});return m>>>0};
-  const cm=eq(','),nl=eq('\n'),q=mm(eq('"')),seps=(mm(cm)|mm(nl))>>>0;
-  let inside=0,p=0;for(let i=0;i<32;i++){p^=(q>>>i)&1;if(p)inside|=1<<i}inside>>>=0;
-  const keep=(seps&~inside)>>>0;
-  const step=(title,body)=>`<div class="step"><div class="lab">${title}</div>${body}</div>`;
-  const tmp=st.fmt;st.fmt='auto';const textGrid=regHTML(CS,a,'t');st.fmt='hex';
-  let h=step('1 · <b>a</b> = _mm256_loadu_si256(text)',textGrid);
-  h+=step('2 · <b>commas</b> = _mm256_cmpeq_epi8(a, _mm256_set1_epi8(\',\'))',regHTML(CS,cm,'t'));
-  h+=step('3 · <b>newlines</b> = _mm256_cmpeq_epi8(a, _mm256_set1_epi8(\'\\n\'))',regHTML(CS,nl,'t'));
-  st.fmt=tmp;
-  h+=step('4 · <b>seps</b> = _mm256_movemask_epi8(_mm256_or_si256(commas, newlines))',bitsHTML(seps,'t'));
-  h+=step('5 · <b>quotes</b> = _mm256_movemask_epi8(_mm256_cmpeq_epi8(a, \'"\'))',bitsHTML(q,'t'));
-  h+=step('6 · <b>inside</b> = prefix XOR of quotes (vpclmulqdq)',bitsHTML(inside,'t'));
-  h+=step('7 · <b>keep</b> = seps & ~inside (andn)',bitsHTML(keep,'t'));
-  let m=keep,start=0,trip=0,rows='';
-  while(m){const pos=31-Math.clz32(m&-m);trip++;const f=s.slice(start,pos);rows+=`<div class="trip"><span>trip ${trip}</span><span>tzcnt → ${pos} (${s[pos]==='\n'?'newline':'comma'})</span><span class="f">field: ${esc(JSON.stringify(f))}</span></div>`;start=pos+1;m=(m&(m-1))>>>0}
-  rows+=`<div class="trip"><span>after loop</span><span>mask is 0</span><span class="f">carry ${esc(JSON.stringify(s.slice(start).trimEnd()))} into the next block</span></div>`;
-  h+=step('8 · walk <b>keep</b> with tzcnt + blsr',`<div id="trips">${rows}</div>`);
-  $('#csvout').innerHTML=h;
+  let inQ=0,cells='',fields=[],start=0;
+  for(let i=0;i<32;i++){
+    const ch=s[i];if(ch==='"')inQ^=1;
+    const sep=ch===','||ch==='\n',cut=sep&&!inQ,skip=sep&&inQ;
+    const shown=ch==='\n'?'↵':ch===' '?'␣':ch;
+    cells+=`<i class="c${cut?' cut':''}${(inQ||ch==='"')&&!cut?' in':''}${skip?' skip':''}">${esc(shown)}</i>`;
+    if(cut){fields.push([s.slice(start,i),ch==='\n']);start=i+1}
+  }
+  const rest=s.slice(start).trimEnd();
+  $('#csvout').innerHTML=`<div class="chars"><div class="reg">${cells}</div></div>`;
+  $('#fields').innerHTML=fields.map(([f,nl])=>`<span>${esc(f||'(empty)')}</span>${nl?'<span class="row">↵ new row</span>':''}`).join('')+(rest?`<span class="row">"${esc(rest)}" carries on into the next 32 characters</span>`:'');
 };
 $('#csvin').value=TXT.replace(/\n/g,'\\n');
 $('#csvin').addEventListener('input',csv);
 
+const OPS={load:'load from memory (aligned address)',loadu:'load from memory, any address',store:'save to memory (aligned)',storeu:'save to memory, any address',set1:'fill every box with one value',set:'set each box',setr:'set each box, in reverse order',setzero:'all zeros',add:'add',adds:'add, stopping at the limits',sub:'subtract',subs:'subtract, stopping at the limits',mul:'multiply',mullo:'multiply, keep the low part',mulhi:'multiply, keep the high part',madd:'multiply pairs, then add neighbours',div:'divide',sqrt:'square root',min:'smaller of two',max:'bigger of two',avg:'average',abs:'remove the minus sign',hadd:'add neighbouring boxes',fmadd:'multiply, then add',fmsub:'multiply, then subtract',cmpeq:'compare: equal?',cmpgt:'compare: greater than?',cmp:'compare',movemask:'squash yes/no boxes into bits',blend:'pick boxes from a or b',blendv:'pick boxes from a or b using a mask',testz:'is everything zero?',and:'AND the bits',or:'OR the bits',xor:'XOR the bits',andnot:'NOT a, then AND with b',slli:'shift left',srli:'shift right',srai:'shift right, keeping the sign',sllv:'shift left, each box by its own amount',shuffle:'reorder boxes',permutevar8x32:'reorder 8 boxes, from anywhere',permute4x64:'reorder 4 big boxes',permute2x128:'choose halves',unpacklo:'zip together (first halves)',unpackhi:'zip together (second halves)',packs:'shrink numbers',packus:'shrink numbers, no negatives',extracti128:'take one half',inserti128:'replace one half',i32gather:'look up values by position',maskload:'load only some boxes',round:'round',floor:'round down',ceil:'round up',rcp:'roughly 1 ÷ x',rsqrt:'roughly 1 ÷ √x',popcnt:'count the 1 bits',tzcnt:'find the first 1 bit',lzcnt:'find the last 1 bit',blsr:'remove the first 1 bit',blsi:'keep only the first 1 bit',clmulepi64:'carry-less multiply'};
+const TY={epi8:'boxes of 8-bit numbers (bytes)',epi16:'boxes of 16-bit numbers',epi32:'boxes of 32-bit whole numbers',epi64:'boxes of 64-bit whole numbers',epu8:'boxes of bytes, no negatives',epu16:'boxes of 16-bit numbers, no negatives',epu32:'boxes of 32-bit numbers, no negatives',epu64:'boxes of 64-bit numbers, no negatives',ps:'boxes of decimal numbers (float)',pd:'boxes of big decimal numbers (double)',ss:'one decimal number',sd:'one big decimal number',si128:'the whole 128 bits, any type',si256:'the whole 256 bits, any type',u32:'a normal 32-bit number',u64:'a normal 64-bit number'};
+const PRE={_mm:'small register: 128 bits (16 bytes)',_mm256:'big register: 256 bits (32 bytes)',_mm512:'huge register: 512 bits (64 bytes, AVX-512)'};
+const decode=()=>{
+  const raw=$('#decin').value.trim(),parts=[];
+  const m=raw.match(/^(_mm512|_mm256|_mm)_(.*)$/);let rest=raw.replace(/^_+/,'');
+  if(m){parts.push(['Size',m[1],PRE[m[1]]]);rest=m[2]}
+  const tk=rest.split('_').filter(Boolean),types=[];
+  while(tk.length>1&&TY[tk[tk.length-1]])types.unshift(tk.pop());
+  const op=tk.join('_');
+  if(op){let d=OPS[op];if(!d&&/^cvtt?/.test(op))d='convert from one type to another';parts.push(['Does',op,d||'not in this list yet. Look it up in the Intel guide.'])}
+  types.forEach(t=>parts.push(['Boxes hold',t,TY[t]]));
+  $('#decout').innerHTML=parts.length?parts.map(([k,t,d])=>`<div class="part"><div class="m">${k}</div><div class="t">${esc(t)}</div><div class="m">${esc(d)}</div></div>`).join(''):'<p style="color:var(--dusk)">Type a name like _mm256_add_epi32.</p>';
+  const e=DB.find(x=>x.id===raw);
+  $('#decgo').innerHTML=e?`<a href="#${e.h}">See "${esc(nameOf(e))}" drawn above ↑</a>`:'';
+};
+$('#decin').addEventListener('input',decode);
+
 renderList();decode();csv();
-select(DB.find(x=>x.h===location.hash.slice(1))||DB.find(x=>x.id==='_mm256_cmpeq_epi8'));
+{const e=DB.find(x=>x.h===location.hash.slice(1));if(e&&!F[e.id]){st.all=true;renderList()}select(e||DB.find(x=>x.id==='_mm256_add_epi32'))}
 }
 </script>
 </body>
