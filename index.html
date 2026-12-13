@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AVX2 instruction atlas</title>
+<meta name="claude:search" content="An interactive visual reference of AVX, AVX2, FMA and BMI instructions. Pick an instruction, edit its input registers and see every lane drawn as a box, then tap an output box to see which input lanes it came from. Includes an intrinsic name decoder and a CSV breakpoint recipe, like a small Compiler Explorer for SIMD.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;500&family=Inter:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#1a0f1f;--panel:#25172c;--panel2:#2f1f38;--ink:#fff;--soft:#c9bcd6;--dusk:#8f7aa8;--rose:#ff8fa3;--line:rgba(255,255,255,.12);--mono:'JetBrains Mono',ui-monospace,Menlo,monospace}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:'Inter Tight',Inter,sans-serif;line-height:1.05;margin:0}
+code,pre,.m{font-family:var(--mono)}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
+button,select,input{font:inherit;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:0 12px}
+input{font-size:16px}
+button{cursor:pointer}button:hover{border-color:var(--dusk)}
+:focus-visible{outline:2px solid var(--rose);outline-offset:2px}
+a{color:var(--rose)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{padding:28px 0 18px}
+header h1{font-size:clamp(32px,6vw,52px);font-weight:300}
+header p{color:var(--soft);margin:10px 0 0;max-width:62ch}
+</style>
+<header class="wrap">
+  <h1>AVX2 instruction atlas</h1>
+  <p>Every box is one lane of a register. Pick an instruction, change its inputs, then tap an output box to see which input lanes it came from. Lane 0 is on the left, in memory order.</p>
+</header>
+
+<style>
+main{display:grid;gap:20px;padding-bottom:28px}
+@media(min-width:900px){main{grid-template-columns:330px minmax(0,1fr);align-items:start}#side{position:sticky;top:12px}}
+#side{background:var(--panel);border-radius:14px;padding:12px}
+#q{width:100%}
+#cats{display:flex;gap:6px;padding:10px 0;overflow-x:auto}
+#cats button{flex:none;min-height:36px;font-size:14px;padding:0 10px;border-radius:18px}
+#cats button.on{background:var(--rose);color:var(--bg);border-color:var(--rose)}
+#list{max-height:38vh;overflow:auto;display:flex;flex-direction:column;gap:2px}
+@media(min-width:900px){#list{max-height:calc(100vh - 170px)}}
+#list button{display:block;text-align:left;width:100%;border:0;background:none;padding:6px 8px;min-height:44px;border-radius:6px}
+#list button:hover{background:var(--panel2)}
+#list button.on{background:var(--panel2);box-shadow:inset 3px 0 var(--rose)}
+#list .n{font-family:var(--mono);font-size:14px;display:block}
+#list .a{font-size:13px;color:var(--dusk);font-family:var(--mono)}
+#count{font-size:13px;color:var(--dusk);margin:8px 4px 0}
+</style>
+<main class="wrap">
+<aside id="side">
+  <input id="q" type="search" placeholder="Search: cmpeq, shuffle, vpermd…" aria-label="Search instructions">
+  <div id="cats" role="toolbar" aria-label="Categories"></div>
+  <div id="list"></div>
+  <div id="count"></div>
+</aside>
+
+<style>
+#view{background:var(--panel);border-radius:14px;padding:16px}
+#view h2{font-size:clamp(22px,4vw,32px);font-weight:500;font-family:var(--mono);overflow-wrap:anywhere}
+.tags{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.tag{font-size:13px;padding:3px 10px;border-radius:12px;background:var(--panel2);color:var(--soft)}
+.tag.x{background:var(--rose);color:var(--bg)}
+.desc{margin:6px 0 12px;color:var(--soft);max-width:70ch}
+.code{position:relative;background:var(--bg);border-radius:10px;padding:12px 14px;font-size:14px;margin:0 0 14px}
+.code b{font-weight:400;color:var(--dusk)}
+.code button{position:absolute;top:6px;right:6px;min-height:32px;font-size:13px;padding:0 10px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.bar label{font-size:14px;color:var(--soft)}
+.imm{display:flex;gap:10px;flex-wrap:wrap;align-items:center;background:var(--panel2);border-radius:10px;padding:10px 12px;margin-bottom:14px}
+.imm input[type=number]{width:96px}
+.imm .bin{font-family:var(--mono);color:var(--rose)}
+.imm .h{font-size:14px;color:var(--soft);flex-basis:100%}
+.rw{margin:0 0 14px}
+.lab{font-size:14px;color:var(--soft);margin-bottom:4px}
+.lab b{color:var(--ink);font-family:var(--mono);font-weight:500}
+.cap{font-size:13px;color:var(--dusk);margin:6px 0 2px}
+.reg{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:2px}
+.c{font:13px/1 var(--mono);height:36px;display:flex;align-items:center;justify-content:center;background:var(--panel2);border-radius:4px;overflow:hidden;white-space:nowrap;font-style:normal;letter-spacing:-.03em;cursor:default}
+.o .c{background:rgba(255,143,163,.16);cursor:pointer}
+.o .c.z{background:transparent;border:1px dashed var(--line);color:var(--dusk)}
+.c.one{background:var(--dusk);color:var(--bg)}
+.o .c.one{background:var(--rose);color:var(--bg)}
+.c.src{background:var(--ink);color:var(--bg);outline:2px solid var(--rose)}
+.c.pick{outline:2px solid var(--ink)}
+.scal .c{display:inline-flex;min-width:120px;padding:0 14px;font-size:16px}
+.fld{width:100%;margin-top:6px;font-family:var(--mono);font-size:16px}
+.err{color:var(--rose);font-size:14px;min-height:0}
+.arrow{font-size:14px;color:var(--rose);margin:4px 0 10px;font-family:var(--mono)}
+#info{background:var(--bg);border-radius:10px;padding:10px 12px;font-size:14px;color:var(--soft);font-family:var(--mono);overflow-wrap:anywhere}
+.val{font-size:14px;color:var(--soft);margin-top:4px;font-family:var(--mono)}
+</style>
+<section id="view" aria-live="polite"></section>
+</main>
+
+<style>
+.band{background:var(--panel);padding:28px 0}
+.band+.band{border-top:1px solid var(--line)}
+.band h2{font-size:clamp(26px,4vw,38px);font-weight:300;margin-bottom:8px}
+.band p.l{color:var(--soft);max-width:66ch;margin:0 0 14px}
+#decin{width:100%;max-width:520px;font-family:var(--mono)}
+#decout{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.part{background:var(--panel2);border-radius:10px;padding:10px 12px;flex:1 1 200px}
+.part .t{font-family:var(--mono);color:var(--rose);font-size:16px}
+.part .m{font-family:inherit;color:var(--soft);font-size:14px;margin-top:4px}
+#decgo{margin-top:12px}
+</style>
+<section class="band" id="decoder">
+<div class="wrap">
+  <h2>Name decoder</h2>
+  <p class="l">Paste any intrinsic name to split it into size, operation and data type.</p>
+  <input id="decin" value="_mm256_permutevar8x32_epi32" aria-label="Intrinsic name">
+  <div id="decout"></div>
+  <div id="decgo"></div>
+</div>
+</section>
+
+<style>
+#csvin{width:100%;font-family:var(--mono)}
+.step{margin:16px 0}
+.step .lab{font-size:15px}
+#trips{display:grid;gap:6px;margin-top:8px}
+.trip{display:flex;gap:10px;flex-wrap:wrap;background:var(--panel2);border-radius:8px;padding:8px 12px;font-family:var(--mono);font-size:14px}
+.trip .f{color:var(--rose)}
+</style>
+<section class="band" id="csv">
+<div class="wrap">
+  <h2>Recipe: CSV breakpoints in one 32-byte block</h2>
+  <p class="l">Type up to 32 characters. Use \n for a newline. The page runs the same steps as the AVX2 parser and lists the fields it finds.</p>
+  <input id="csvin" aria-label="CSV text, 32 characters">
+  <div id="csvout"></div>
+</div>
+</section>
+
+<style>
+footer{padding:22px 0 40px;color:var(--dusk);font-size:14px}
+</style>
+<footer class="wrap">Lane values are computed in your browser to match the Intel Intrinsics Guide's pseudo-code. Approximate instructions (rcp, rsqrt) show exact results here. Check against the <a href="https://www.intel.com/content/www/us/en/docs/intrinsics-guide/index.html">Intel Intrinsics Guide</a>.</footer>
+
+<script>
+{
+//CORE
+const T={epi8:[Int8Array,1],epu8:[Uint8Array,1],epi16:[Int16Array,2],epu16:[Uint16Array,2],epi32:[Int32Array,4],epu32:[Uint32Array,4],epi64:[BigInt64Array,8],epu64:[BigUint64Array,8],ps:[Float32Array,4],pd:[Float64Array,8]};
+const W=t=>T[t][1];
+const big=t=>t.endsWith('64');
+const Z=t=>big(t)?0n:0;
+const view=(b,t)=>new T[t][0](b.buffer,b.byteOffset,b.length/W(t));
+const sat=(v,lo,hi)=>v<lo?lo:v>hi?hi:v;
+const S8=v=>sat(v,-128,127),U8=v=>sat(v,0,255),S16=v=>sat(v,-32768,32767),U16=v=>sat(v,0,65535);
+const R=(t,l,n=32,m)=>({t,l,n,m});
+const I=(l,k='int')=>({k,l});
+const TXT='id,name,"Lee, Jo",42\nx,7,"a,b",9';
+const rne=x=>{const f=Math.floor(x),d=x-f;return d>0.5?f+1:d<0.5?f:(f%2===0?f:f+1)};
+const toI32=x=>Number.isNaN(x)||x>=2147483648||x<-2147483648?-2147483648:x;
+const E=(id,asm,c,x,ins,out,run,d,o={})=>({id,asm,c,x,ins,out,run,d,...o});
+const lw=(id,asm,c,x,t,n,f,d,o={})=>E(id,asm,c,x,'abc'.slice(0,n).split('').map(l=>R(o.it||t,l)),R(o.ot||t,'r'),(v,imm)=>{const L=v[0].length,O=[],s=[];for(let i=0;i<L;i++){O.push(f(...v.map(a=>a[i]),imm));s.push(v.map((_,k)=>[k,i]))}return{o:O,s}},d,o);
+const pm=(id,asm,c,x,ins,out,map,d,o={})=>E(id,asm,c,x,ins,out,(v,imm)=>{const m=map(v,imm);return{o:m.map(p=>p?v[p[0]][p[1]]:Z(out.t)),s:m.map(p=>p?[p]:[])}},d,o);
+const rng=n=>[...Array(n).keys()];
+const unpack=(t,hi)=>(v)=>{const n=16/W(t);return rng(32/W(t)).map(i=>{const l=Math.floor(i/n),k=i%n;return[k&1,l*n+(k>>1)+(hi?n/2:0)]})};
+const pack=(it,ot,f)=>(v)=>{const n=16/W(it),N=2*n,o=[],s=[];for(let i=0;i<32/W(ot);i++){const l=Math.floor(i/N),k=i%N,src=k<n?[0,l*n+k]:[1,l*n+k-n];o.push(f(v[src[0]][src[1]]));s.push([src])}return{o,s}};
+const bits=x=>rng(32).filter(i=>(x>>>i)&1);
+const qmask=s=>{let m=0;for(let i=0;i<32;i++)if(s[i]==='"')m|=1<<i;return m>>>0};
+const LS='Load and set',IM='Integer math',CM='Compare and mask',LG='Logic',SH='Shifts',SF='Shuffle and permute',FL='Float math',CV='Convert',BT='Bit tricks';
+const ROUND=['nearest (even)','floor','ceil','truncate'];
+const CMPP={0:'equal',1:'less than',2:'less or equal',4:'not equal',13:'greater or equal',14:'greater than'};
+const cmpf=(p,x,y)=>p===0?x===y:p===1?x<y:p===2?x<=y:p===4?x!==y:p===13?x>=y:p===14?x>y:false;
+
+const DB=[
+pm('_mm256_loadu_si256','vmovdqu ymm0, [mem]',LS,'AVX',[R('epi8','mem',32,1)],R('epi8','r'),()=>rng(32).map(i=>[0,i]),'Copies 32 bytes from any memory address into a register. The u means the address does not need to be 32-byte aligned.',{def:[TXT],code:()=>'__m256i r = _mm256_loadu_si256((const __m256i*)mem);'}),
+pm('_mm256_storeu_si256','vmovdqu [mem], ymm0',LS,'AVX',[R('epi8','a')],R('epi8','mem',32,1),()=>rng(32).map(i=>[0,i]),'Writes all 32 bytes of a register to memory at any address.',{def:[TXT],code:()=>'_mm256_storeu_si256((__m256i*)mem, a);'}),
+pm('_mm256_set1_epi8','vpbroadcastb ymm0, xmm1',LS,'AVX2',[I('c')],R('epi8','r'),()=>rng(32).map(()=>[0,0]),'Fills all 32 byte lanes with the same value. Use it to build the "comma in every box" register for comparisons.',{def:[44]}),
+pm('_mm256_set1_epi32','vpbroadcastd ymm0, xmm1',LS,'AVX2',[I('c')],R('epi32','r'),()=>rng(8).map(()=>[0,0]),'Fills all eight 32-bit lanes with the same integer.',{def:[7]}),
+pm('_mm256_set1_ps','vbroadcastss ymm0, xmm1',LS,'AVX',[I('c','num')],R('ps','r'),()=>rng(8).map(()=>[0,0]),'Fills all eight float lanes with the same value.',{def:[2.5]}),
+pm('_mm256_setzero_si256','vpxor ymm0, ymm0, ymm0',LS,'AVX',[],R('epi32','r'),()=>rng(8).map(()=>null),'Returns a register of all zeros. Compilers emit an xor of a register with itself.'),
+pm('_mm256_broadcastb_epi8','vpbroadcastb ymm0, xmm1',LS,'AVX2',[R('epi8','a',16)],R('epi8','r'),()=>rng(32).map(()=>[0,0]),'Copies byte 0 of a 128-bit register into all 32 bytes.',{def:[',abcdefghijklmno']}),
+E('_mm256_maskload_epi32','vpmaskmovd ymm0, ymm1, [mem]',LS,'AVX2',[R('epi32','mem',32,1),R('epi32','mask')],R('epi32','r'),v=>({o:v[0].map((x,i)=>v[1][i]<0?x:0),s:v[0].map((_,i)=>v[1][i]<0?[[0,i],[1,i]]:[[1,i]])}),'Loads only the lanes whose mask lane has its top bit set; the rest become 0. Masked-off lanes never touch memory, so it is safe at the end of a buffer.',{def:[[10,20,30,40,50,60,70,80],[-1,0,-1,-1,0,0,-1,0]],code:()=>'__m256i r = _mm256_maskload_epi32((const int*)mem, mask);'}),
+E('_mm256_i32gather_epi32','vpgatherdd ymm0, [base+ymm1*4], ymm2',LS,'AVX2',[R('epi32','base',64,1),R('epi32','idx')],R('epi32','r'),v=>({o:v[1].map(j=>v[0][j&15]),s:v[1].map((j,i)=>[[0,j&15],[1,i]])}),'Loads eight ints from eight different places: r[i] = base[idx[i]]. A table lookup per lane. Here the table has 16 entries, so indexes wrap at 16.',{def:[rng(16).map(i=>i*i),[3,0,15,8,8,1,12,5]],code:()=>'__m256i r = _mm256_i32gather_epi32(base, idx, 4);'}),
+
+lw('_mm256_add_epi8','vpaddb ymm0, ymm1, ymm2',IM,'AVX2','epi8',2,(a,b)=>a+b,'Adds 32 pairs of bytes. Results wrap around: 127 + 1 = -128.'),
+lw('_mm256_add_epi16','vpaddw ymm0, ymm1, ymm2',IM,'AVX2','epi16',2,(a,b)=>a+b,'Adds 16 pairs of 16-bit integers, wrapping on overflow.'),
+lw('_mm256_add_epi32','vpaddd ymm0, ymm1, ymm2',IM,'AVX2','epi32',2,(a,b)=>a+b,'Adds 8 pairs of 32-bit integers, wrapping on overflow.'),
+lw('_mm256_add_epi64','vpaddq ymm0, ymm1, ymm2',IM,'AVX2','epi64',2,(a,b)=>a+b,'Adds 4 pairs of 64-bit integers.'),
+lw('_mm256_sub_epi8','vpsubb ymm0, ymm1, ymm2',IM,'AVX2','epi8',2,(a,b)=>a-b,'Subtracts b from a in each byte lane. Subtracting \'0\' turns digit characters into numbers.',{def:['4207 1985 3316 2024 7765 0042 99','0000000000000000000000000000000']}),
+lw('_mm256_sub_epi32','vpsubd ymm0, ymm1, ymm2',IM,'AVX2','epi32',2,(a,b)=>a-b,'Subtracts b from a in each 32-bit lane.'),
+lw('_mm256_adds_epi8','vpaddsb ymm0, ymm1, ymm2',IM,'AVX2','epi8',2,(a,b)=>S8(a+b),'Adds signed bytes with saturation: results stick at -128 or 127 instead of wrapping.',{def:[rng(32).map(i=>i*8-128),rng(32).map(()=>60)]}),
+lw('_mm256_adds_epu8','vpaddusb ymm0, ymm1, ymm2',IM,'AVX2','epu8',2,(a,b)=>U8(a+b),'Adds unsigned bytes with saturation: results stick at 255. Common for brightening pixels.',{def:[rng(32).map(i=>i*8),rng(32).map(()=>60)]}),
+lw('_mm256_subs_epu8','vpsubusb ymm0, ymm1, ymm2',IM,'AVX2','epu8',2,(a,b)=>U8(a-b),'Subtracts unsigned bytes, clamping at 0 instead of wrapping.',{def:[rng(32).map(i=>i*8),rng(32).map(()=>60)]}),
+lw('_mm256_mullo_epi16','vpmullw ymm0, ymm1, ymm2',IM,'AVX2','epi16',2,(a,b)=>a*b,'Multiplies 16-bit lanes and keeps the low 16 bits of each 32-bit product.'),
+lw('_mm256_mulhi_epi16','vpmulhw ymm0, ymm1, ymm2',IM,'AVX2','epi16',2,(a,b)=>Math.floor(a*b/65536),'Multiplies 16-bit lanes and keeps the high 16 bits of each product. Used for fixed-point math.',{def:[rng(16).map(i=>i*2000-15000),rng(16).map(()=>16384)]}),
+lw('_mm256_mullo_epi32','vpmulld ymm0, ymm1, ymm2',IM,'AVX2','epi32',2,(a,b)=>Math.imul(a,b),'Multiplies 32-bit lanes and keeps the low 32 bits. Slower than most integer ops (about 10 cycles latency).'),
+E('_mm256_mul_epu32','vpmuludq ymm0, ymm1, ymm2',IM,'AVX2',[R('epu32','a'),R('epu32','b')],R('epu64','r'),v=>({o:rng(4).map(i=>BigInt(v[0][2*i])*BigInt(v[1][2*i])),s:rng(4).map(i=>[[0,2*i],[1,2*i]])}),'Multiplies only the even 32-bit lanes (0, 2, 4, 6) and gives full 64-bit products. Odd lanes are ignored.'),
+E('_mm256_madd_epi16','vpmaddwd ymm0, ymm1, ymm2',IM,'AVX2',[R('epi16','a'),R('epi16','b')],R('epi32','r'),v=>({o:rng(8).map(i=>v[0][2*i]*v[1][2*i]+v[0][2*i+1]*v[1][2*i+1]),s:rng(8).map(i=>[[0,2*i],[0,2*i+1],[1,2*i],[1,2*i+1]])}),'Multiplies 16-bit pairs, then adds each neighbouring pair of products into a 32-bit lane. The core of dot products.'),
+E('_mm256_maddubs_epi16','vpmaddubsw ymm0, ymm1, ymm2',IM,'AVX2',[R('epu8','a'),R('epi8','b')],R('epi16','r'),v=>({o:rng(16).map(i=>S16(v[0][2*i]*v[1][2*i]+v[0][2*i+1]*v[1][2*i+1])),s:rng(16).map(i=>[[0,2*i],[0,2*i+1],[1,2*i],[1,2*i+1]])}),'Multiplies unsigned bytes of a by signed bytes of b, then adds neighbouring pairs into 16-bit lanes with saturation. With b = 10,1,10,1… it turns two digits into a number.',{def:[rng(32).map(i=>i%10),rng(32).map(i=>i%2?1:10)]}),
+E('_mm256_sad_epu8','vpsadbw ymm0, ymm1, ymm2',IM,'AVX2',[R('epu8','a'),R('epu8','b')],R('epu64','r'),v=>({o:rng(4).map(g=>BigInt(rng(8).reduce((s,k)=>s+Math.abs(v[0][g*8+k]-v[1][g*8+k]),0))),s:rng(4).map(g=>rng(8).flatMap(k=>[[0,g*8+k],[1,g*8+k]]))}),'Sums absolute differences of 8 bytes at a time into four 64-bit lanes. With b = 0 it sums bytes fast.'),
+lw('_mm256_abs_epi32','vpabsd ymm0, ymm1',IM,'AVX2','epi32',1,a=>Math.abs(a),'Absolute value of each 32-bit lane.'),
+lw('_mm256_min_epi32','vpminsd ymm0, ymm1, ymm2',IM,'AVX2','epi32',2,(a,b)=>Math.min(a,b),'Signed minimum of each pair of 32-bit lanes.'),
+lw('_mm256_max_epi32','vpmaxsd ymm0, ymm1, ymm2',IM,'AVX2','epi32',2,(a,b)=>Math.max(a,b),'Signed maximum of each pair of 32-bit lanes.'),
+lw('_mm256_min_epu8','vpminub ymm0, ymm1, ymm2',IM,'AVX2','epu8',2,(a,b)=>Math.min(a,b),'Unsigned minimum of each pair of bytes.'),
+lw('_mm256_max_epu8','vpmaxub ymm0, ymm1, ymm2',IM,'AVX2','epu8',2,(a,b)=>Math.max(a,b),'Unsigned maximum of each pair of bytes.'),
+lw('_mm256_avg_epu8','vpavgb ymm0, ymm1, ymm2',IM,'AVX2','epu8',2,(a,b)=>(a+b+1)>>1,'Average of each byte pair, rounded up.'),
+E('_mm256_hadd_epi32','vphaddd ymm0, ymm1, ymm2',IM,'AVX2',[R('epi32','a'),R('epi32','b')],R('epi32','r'),v=>{const o=[],s=[];for(const l of[0,4])for(const[k,j]of[[0,0],[0,2],[1,0],[1,2]]){o.push(v[k][l+j]+v[k][l+j+1]);s.push([[k,l+j],[k,l+j+1]])}return{o,s}},'Adds neighbouring pairs inside each 128-bit half: a0+a1, a2+a3, b0+b1, b2+b3. Slower than a shuffle plus add.'),
+
+lw('_mm256_cmpeq_epi8','vpcmpeqb ymm0, ymm1, ymm2',CM,'AVX2','epi8',2,(a,b)=>a===b?-1:0,'Compares 32 byte pairs. Equal lanes become all ones (FF), others 0. The first step of finding commas.',{def:[TXT,','.repeat(32)]}),
+lw('_mm256_cmpeq_epi16','vpcmpeqw ymm0, ymm1, ymm2',CM,'AVX2','epi16',2,(a,b)=>a===b?-1:0,'Compares 16-bit lanes for equality.',{def:[[1,2,3,4,5,6,7,8,1,2,3,4,5,6,7,8],[1,0,3,0,5,0,7,0,0,2,0,4,0,6,0,8]]}),
+lw('_mm256_cmpeq_epi32','vpcmpeqd ymm0, ymm1, ymm2',CM,'AVX2','epi32',2,(a,b)=>a===b?-1:0,'Compares 32-bit lanes for equality. Equal lanes become -1 (all ones).',{def:[[5,6,7,8,9,10,11,12],[5,0,7,0,9,9,11,0]]}),
+lw('_mm256_cmpeq_epi64','vpcmpeqq ymm0, ymm1, ymm2',CM,'AVX2','epi64',2,(a,b)=>a===b?-1n:0n,'Compares 64-bit lanes for equality.',{def:[[1n,2n,3n,4n],[1n,0n,3n,0n]]}),
+lw('_mm256_cmpgt_epi8','vpcmpgtb ymm0, ymm1, ymm2',CM,'AVX2','epi8',2,(a,b)=>a>b?-1:0,'Signed greater-than on 32 bytes. With b = \'/\' (just below \'0\') it starts a digit check.',{def:[TXT,'/'.repeat(32)]}),
+lw('_mm256_cmpgt_epi32','vpcmpgtd ymm0, ymm1, ymm2',CM,'AVX2','epi32',2,(a,b)=>a>b?-1:0,'Signed greater-than on 32-bit lanes.'),
+lw('_mm256_cmpgt_epi64','vpcmpgtq ymm0, ymm1, ymm2',CM,'AVX2','epi64',2,(a,b)=>a>b?-1n:0n,'Signed greater-than on 64-bit lanes.'),
+E('_mm256_movemask_epi8','vpmovmskb eax, ymm0',CM,'AVX2',[R('epi8','a')],I('r','u32'),v=>({o:v[0].reduce((m,x,i)=>x<0?(m|(1<<i)):m,0)>>>0,s:rng(32).map(i=>[[0,i]])}),'Collects the top bit of each byte into a 32-bit integer: bit i = byte i. Turns a compare result into a bitmask.',{def:[TXT.split('').map(ch=>ch===','?-1:0)]}),
+E('_mm256_movemask_ps','vmovmskps eax, ymm0',CM,'AVX',[R('ps','a')],I('r','u32'),v=>({o:v[0].reduce((m,x,i)=>(x<0||Object.is(x,-0))?(m|(1<<i)):m,0)>>>0,s:rng(32).map(i=>i<8?[[0,i]]:[])}),'Collects the sign bit of each float into the low 8 bits of an integer.'),
+E('_mm256_blendv_epi8','vpblendvb ymm0, ymm1, ymm2, ymm3',CM,'AVX2',[R('epi8','a'),R('epi8','b'),R('epi8','mask')],R('epi8','r'),v=>({o:v[0].map((x,i)=>v[2][i]<0?v[1][i]:x),s:v[0].map((_,i)=>[[v[2][i]<0?1:0,i],[2,i]])}),'Picks each byte from b where the mask byte\'s top bit is set, otherwise from a. A branch-free if/else per lane.',{def:['aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa','BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB',rng(32).map(i=>i%3?0:-1)]}),
+E('_mm256_blend_epi32','vpblendd ymm0, ymm1, ymm2, imm8',CM,'AVX2',[R('epi32','a'),R('epi32','b')],R('epi32','r'),(v,imm)=>({o:v[0].map((x,i)=>(imm>>i)&1?v[1][i]:x),s:v[0].map((_,i)=>[[(imm>>i)&1?1:0,i]])}),'Picks each 32-bit lane from a or b using the bits of a constant: bit i set means take b[i].',{imm:{d:170,max:255,h:'Bit i of imm chooses lane i: 0 takes a, 1 takes b.'},def:[[1,2,3,4,5,6,7,8],[10,20,30,40,50,60,70,80]]}),
+E('_mm256_blendv_ps','vblendvps ymm0, ymm1, ymm2, ymm3',CM,'AVX',[R('ps','a'),R('ps','b'),R('ps','mask')],R('ps','r'),v=>({o:v[0].map((x,i)=>(v[2][i]<0||Object.is(v[2][i],-0))?v[1][i]:x),s:v[0].map((_,i)=>[[(v[2][i]<0||Object.is(v[2][i],-0))?1:0,i],[2,i]])}),'Picks each float from b where the mask float\'s sign bit is set, otherwise from a.',{def:[[1,2,3,4,5,6,7,8],[-1,-2,-3,-4,-5,-6,-7,-8],[-1,1,-1,1,1,-1,1,-1]]}),
+E('_mm256_cmp_ps','vcmpps ymm0, ymm1, ymm2, imm8',CM,'AVX',[R('ps','a'),R('ps','b')],R('epi32','r'),(v,imm)=>({o:v[0].map((x,i)=>cmpf(imm,x,v[1][i])?-1:0),s:v[0].map((_,i)=>[[0,i],[1,i]])}),'Compares floats with the predicate in imm. True lanes become all ones, which reads as -1 here.',{imm:{d:1,max:31,h:i=>'Predicate: '+(CMPP[i]||'other predicate (not modelled, shows false)')+'. Common: 0 equal, 1 less than, 2 less or equal, 4 not equal, 13 greater or equal, 14 greater than.'}}),
+E('_mm256_testz_si256','vptest ymm0, ymm1',CM,'AVX',[R('epi8','a'),R('epi8','b')],I('r'),v=>({o:v[0].every((x,i)=>(x&v[1][i])===0)?1:0,s:[rng(32).filter(i=>(v[0][i]&v[1][i])!==0).flatMap(i=>[[0,i],[1,i]])]}),'Returns 1 if a AND b is all zeros, else 0. A quick "did anything match?" check before a slow path.',{fmt:'hex',def:[rng(32).map(i=>i===9?4:0),rng(32).map(()=>2)]}),
+
+lw('_mm256_and_si256','vpand ymm0, ymm1, ymm2',LG,'AVX2','epu8',2,(a,b)=>a&b,'Bitwise AND of all 256 bits. Shown as bytes in hex.',{fmt:'hex'}),
+lw('_mm256_or_si256','vpor ymm0, ymm1, ymm2',LG,'AVX2','epu8',2,(a,b)=>a|b,'Bitwise OR of all 256 bits. Combines two compare masks into one.',{fmt:'hex'}),
+lw('_mm256_xor_si256','vpxor ymm0, ymm1, ymm2',LG,'AVX2','epu8',2,(a,b)=>a^b,'Bitwise XOR of all 256 bits.',{fmt:'hex'}),
+lw('_mm256_andnot_si256','vpandn ymm0, ymm1, ymm2',LG,'AVX2','epu8',2,(a,b)=>(~a)&b,'Computes (NOT a) AND b. Note the first argument is the one that gets inverted.',{fmt:'hex'}),
+
+lw('_mm256_slli_epi32','vpslld ymm0, ymm1, imm8',SH,'AVX2','epi32',1,(a,n)=>n>31?0:a<<n,'Shifts each 32-bit lane left by the same count. Bits shifted out are lost; counts above 31 give 0.',{imm:{d:2,max:40,h:'Shift count for every lane.'}}),
+lw('_mm256_srli_epi32','vpsrld ymm0, ymm1, imm8',SH,'AVX2','epi32',1,(a,n)=>n>31?0:(a>>>n)|0,'Logical right shift: fills with zeros from the top, so negative numbers become large positive ones.',{imm:{d:2,max:40,h:'Shift count for every lane.'}}),
+lw('_mm256_srai_epi32','vpsrad ymm0, ymm1, imm8',SH,'AVX2','epi32',1,(a,n)=>a>>Math.min(n,31),'Arithmetic right shift: copies the sign bit in from the top, so it divides signed numbers by powers of two (rounding down).',{imm:{d:2,max:40,h:'Shift count for every lane.'}}),
+lw('_mm256_slli_epi16','vpsllw ymm0, ymm1, imm8',SH,'AVX2','epi16',1,(a,n)=>n>15?0:a<<n,'Shifts each 16-bit lane left by the same count.',{imm:{d:4,max:20,h:'Shift count for every lane.'}}),
+lw('_mm256_sllv_epi32','vpsllvd ymm0, ymm1, ymm2',SH,'AVX2','epi32',2,(a,n)=>(n>>>0)>31?0:a<<n,'Shifts each lane of a left by its own count from b. Counts above 31 give 0.',{def:[[1,1,1,1,3,3,3,3],[0,1,2,3,4,5,31,32]]}),
+lw('_mm256_srlv_epi32','vpsrlvd ymm0, ymm1, ymm2',SH,'AVX2','epi32',2,(a,n)=>(n>>>0)>31?0:(a>>>n)|0,'Shifts each lane of a right (logical) by its own count from b.',{def:[[256,256,256,256,-1,-1,-1,-1],[0,1,4,8,1,4,28,33]]}),
+pm('_mm256_bslli_epi128','vpslldq ymm0, ymm1, imm8',SH,'AVX2',[R('epi8','a')],R('epi8','r'),(v,n)=>rng(32).map(i=>{const k=i&15;return n>15||k<n?null:[0,i-n]}),'Shifts bytes toward higher positions inside each 128-bit half, filling with zeros. The halves never mix.',{imm:{d:3,max:16,h:'Number of bytes to shift.'},def:['ABCDEFGHIJKLMNOPabcdefghijklmnop']}),
+pm('_mm256_bsrli_epi128','vpsrldq ymm0, ymm1, imm8',SH,'AVX2',[R('epi8','a')],R('epi8','r'),(v,n)=>rng(32).map(i=>{const k=i&15;return k+n>15?null:[0,i+n]}),'Shifts bytes toward lower positions inside each 128-bit half, filling with zeros.',{imm:{d:3,max:16,h:'Number of bytes to shift.'},def:['ABCDEFGHIJKLMNOPabcdefghijklmnop']}),
+pm('_mm256_alignr_epi8','vpalignr ymm0, ymm1, ymm2, imm8',SH,'AVX2',[R('epi8','a'),R('epi8','b')],R('epi8','r'),(v,n)=>rng(32).map(i=>{const l=i&16,k=i&15,t=k+n;return t<16?[1,l+t]:t<32?[0,l+t-16]:null}),'Glues b (low) and a (high) together in each 128-bit half and takes 16 bytes starting at offset imm. Good for sliding windows.',{imm:{d:4,max:32,h:'Byte offset into the joined b:a pair.'},def:['ABCDEFGHIJKLMNOPQRSTUVWXYZ012345','abcdefghijklmnopqrstuvwxyz!?#$%&']}),
+
+E('_mm256_shuffle_epi8','vpshufb ymm0, ymm1, ymm2',SF,'AVX2',[R('epi8','a'),R('epi8','b')],R('epi8','r'),v=>({o:v[1].map((c,i)=>c<0?0:v[0][(i&16)+(c&15)]),s:v[1].map((c,i)=>c<0?[[1,i]]:[[0,(i&16)+(c&15)],[1,i]])}),'Byte lookup inside each 128-bit half: r[i] = a[b[i] & 15], or 0 if b[i] has its top bit set. Each half can only pick from its own 16 bytes.',{fmt:'dec',def:['ABCDEFGHIJKLMNOPabcdefghijklmnop',[15,14,13,12,11,10,9,8,7,6,5,4,3,2,1,0,0,0,1,1,2,2,3,3,-128,-128,4,5,6,7,8,9]]}),
+pm('_mm256_shuffle_epi32','vpshufd ymm0, ymm1, imm8',SF,'AVX2',[R('epi32','a')],R('epi32','r'),(v,m)=>rng(8).map(i=>[0,(i&4)+((m>>(2*(i&3)))&3)]),'Rearranges the four 32-bit lanes inside each 128-bit half using 2 bits of imm per output lane. Both halves use the same pattern.',{imm:{d:27,max:255,h:'Two bits per output lane, lowest bits first. 27 (0b00011011) reverses each half.'},def:[[0,1,2,3,4,5,6,7]]}),
+E('_mm256_permutevar8x32_epi32','vpermd ymm0, ymm2, ymm1',SF,'AVX2',[R('epi32','a'),R('epi32','idx')],R('epi32','r'),v=>({o:v[1].map(j=>v[0][j&7]),s:v[1].map((j,i)=>[[0,j&7],[1,i]])}),'Full cross-lane shuffle: r[i] = a[idx[i] & 7]. Any lane can go anywhere, unlike most shuffles.',{def:[[10,11,12,13,14,15,16,17],[3,3,0,7,1,6,2,5]]}),
+E('_mm256_permutevar8x32_ps','vpermps ymm0, ymm2, ymm1',SF,'AVX2',[R('ps','a'),R('epi32','idx')],R('ps','r'),v=>({o:v[1].map(j=>v[0][j&7]),s:v[1].map((j,i)=>[[0,j&7],[1,i]])}),'The float version of vpermd: r[i] = a[idx[i] & 7].',{def:[[0.5,1.5,2.5,3.5,4.5,5.5,6.5,7.5],[7,6,5,4,3,2,1,0]]}),
+pm('_mm256_permute4x64_epi64','vpermq ymm0, ymm1, imm8',SF,'AVX2',[R('epi64','a')],R('epi64','r'),(v,m)=>rng(4).map(i=>[0,(m>>(2*i))&3]),'Rearranges the four 64-bit lanes across the whole register using 2 bits of imm each. 216 (0xD8) fixes the order after a pack.',{imm:{d:216,max:255,h:'Two bits per output lane, lowest bits first.'},def:[[0n,1n,2n,3n]]}),
+pm('_mm256_permute2x128_si256','vperm2i128 ymm0, ymm1, ymm2, imm8',SF,'AVX2',[R('epi32','a'),R('epi32','b')],R('epi32','r'),(v,m)=>rng(8).map(i=>{const h=i>>2,c=(m>>(4*h))&15;if(c&8)return null;const sel=c&3;return[sel>>1,(sel&1)*4+(i&3)]}),'Builds each 128-bit half of the result from any half of a or b. In each 4-bit field, 0 = a low, 1 = a high, 2 = b low, 3 = b high, and 8 = zero.',{imm:{d:33,max:255,h:'Low 4 bits choose the result\'s low half, high 4 bits its high half. 33 (0x21) gives a high then b low.'},def:[[1,2,3,4,5,6,7,8],[10,20,30,40,50,60,70,80]]}),
+pm('_mm256_unpacklo_epi8','vpunpcklbw ymm0, ymm1, ymm2',SF,'AVX2',[R('epi8','a'),R('epi8','b')],R('epi8','r'),unpack('epi8',0),'Interleaves the low 8 bytes of a and b inside each 128-bit half: a0 b0 a1 b1 …',{def:['ABCDEFGHIJKLMNOPQRSTUVWXYZ012345','abcdefghijklmnopqrstuvwxyz!?#$%&']}),
+pm('_mm256_unpackhi_epi8','vpunpckhbw ymm0, ymm1, ymm2',SF,'AVX2',[R('epi8','a'),R('epi8','b')],R('epi8','r'),unpack('epi8',1),'Interleaves the high 8 bytes of a and b inside each 128-bit half.',{def:['ABCDEFGHIJKLMNOPQRSTUVWXYZ012345','abcdefghijklmnopqrstuvwxyz!?#$%&']}),
+pm('_mm256_unpacklo_epi32','vpunpckldq ymm0, ymm1, ymm2',SF,'AVX2',[R('epi32','a'),R('epi32','b')],R('epi32','r'),unpack('epi32',0),'Interleaves the low two 32-bit lanes of a and b inside each half: a0 b0 a1 b1 | a4 b4 a5 b5.',{def:[[0,1,2,3,4,5,6,7],[10,11,12,13,14,15,16,17]]}),
+pm('_mm256_unpackhi_epi32','vpunpckhdq ymm0, ymm1, ymm2',SF,'AVX2',[R('epi32','a'),R('epi32','b')],R('epi32','r'),unpack('epi32',1),'Interleaves the high two 32-bit lanes of a and b inside each half: a2 b2 a3 b3 | a6 b6 a7 b7.',{def:[[0,1,2,3,4,5,6,7],[10,11,12,13,14,15,16,17]]}),
+pm('_mm256_unpacklo_epi64','vpunpcklqdq ymm0, ymm1, ymm2',SF,'AVX2',[R('epi64','a'),R('epi64','b')],R('epi64','r'),unpack('epi64',0),'Takes the low 64-bit lane of a and b from each half: a0 b0 | a2 b2.',{def:[[0n,1n,2n,3n],[10n,11n,12n,13n]]}),
+E('_mm256_packs_epi32','vpackssdw ymm0, ymm1, ymm2',SF,'AVX2',[R('epi32','a'),R('epi32','b')],R('epi16','r'),pack('epi32','epi16',S16),'Narrows 32-bit lanes to 16 bits with signed saturation, inside each half: a0-3, b0-3 | a4-7, b4-7. The order is per half, so a vpermq often follows.',{def:[[1,-2,40000,-40000,5,6,7,8],[10,20,30,40,50,60,70,80]]}),
+E('_mm256_packs_epi16','vpacksswb ymm0, ymm1, ymm2',SF,'AVX2',[R('epi16','a'),R('epi16','b')],R('epi8','r'),pack('epi16','epi8',S8),'Narrows 16-bit lanes to signed bytes with saturation, per 128-bit half.',{fmt:'dec'}),
+E('_mm256_packus_epi16','vpackuswb ymm0, ymm1, ymm2',SF,'AVX2',[R('epi16','a'),R('epi16','b')],R('epu8','r'),pack('epi16','epu8',U8),'Narrows 16-bit lanes to unsigned bytes, clamping to 0..255, per 128-bit half.',{fmt:'dec',def:[[-5,0,100,255,256,1000,7,8,9,10,11,12,13,14,15,16],rng(16).map(i=>i*20)]}),
+E('_mm256_packus_epi32','vpackusdw ymm0, ymm1, ymm2',SF,'AVX2',[R('epi32','a'),R('epi32','b')],R('epu16','r'),pack('epi32','epu16',U16),'Narrows 32-bit lanes to unsigned 16 bits, clamping to 0..65535, per 128-bit half.',{def:[[-5,0,70000,65535,1,2,3,4],[10,20,30,40,50,60,70,80]]}),
+pm('_mm256_extracti128_si256','vextracti128 xmm0, ymm1, imm8',SF,'AVX2',[R('epi32','a')],R('epi32','r',16),(v,m)=>rng(4).map(i=>[0,(m&1)*4+i]),'Copies the low (imm 0) or high (imm 1) 128-bit half into an xmm register.',{imm:{d:1,max:1,h:'0 takes the low half, 1 the high half.'},def:[[1,2,3,4,5,6,7,8]]}),
+pm('_mm256_inserti128_si256','vinserti128 ymm0, ymm1, xmm2, imm8',SF,'AVX2',[R('epi32','a'),R('epi32','b',16)],R('epi32','r'),(v,m)=>rng(8).map(i=>(i>>2)===(m&1)?[1,i&3]:[0,i]),'Replaces the low (imm 0) or high (imm 1) half of a with the 128-bit register b.',{imm:{d:1,max:1,h:'Which half of a to replace.'},def:[[1,2,3,4,5,6,7,8],[90,91,92,93]]}),
+pm('_mm256_shuffle_ps','vshufps ymm0, ymm1, ymm2, imm8',SF,'AVX',[R('ps','a'),R('ps','b')],R('ps','r'),(v,m)=>rng(8).map(i=>{const k=i&3;return[k<2?0:1,(i&4)+((m>>(2*k))&3)]}),'In each half: two floats chosen from a, then two chosen from b, using 2 bits of imm each.',{imm:{d:68,max:255,h:'Two bits per output lane. Lanes 0 and 1 pick from a, lanes 2 and 3 from b.'},def:[[0,1,2,3,4,5,6,7],[10,11,12,13,14,15,16,17]]}),
+
+lw('_mm256_add_ps','vaddps ymm0, ymm1, ymm2',FL,'AVX','ps',2,(a,b)=>a+b,'Adds 8 pairs of floats.'),
+lw('_mm256_sub_ps','vsubps ymm0, ymm1, ymm2',FL,'AVX','ps',2,(a,b)=>a-b,'Subtracts 8 pairs of floats.'),
+lw('_mm256_mul_ps','vmulps ymm0, ymm1, ymm2',FL,'AVX','ps',2,(a,b)=>a*b,'Multiplies 8 pairs of floats.'),
+lw('_mm256_div_ps','vdivps ymm0, ymm1, ymm2',FL,'AVX','ps',2,(a,b)=>a/b,'Divides 8 pairs of floats. Much slower than multiply; multiply by a reciprocal when you can.',{def:[[1,2,3,4,5,6,7,8],[2,2,4,4,0.5,3,-1,8]]}),
+lw('_mm256_sqrt_ps','vsqrtps ymm0, ymm1',FL,'AVX','ps',1,a=>Math.sqrt(a),'Square root of 8 floats. Negative inputs give NaN.',{def:[[1,2,4,9,10,16,0.25,-1]]}),
+lw('_mm256_min_ps','vminps ymm0, ymm1, ymm2',FL,'AVX','ps',2,(a,b)=>a<b?a:b,'Minimum of each float pair. If either is NaN it returns b.'),
+lw('_mm256_max_ps','vmaxps ymm0, ymm1, ymm2',FL,'AVX','ps',2,(a,b)=>a>b?a:b,'Maximum of each float pair. If either is NaN it returns b.'),
+lw('_mm256_fmadd_ps','vfmadd231ps ymm0, ymm1, ymm2',FL,'FMA','ps',3,(a,b,c)=>a*b+c,'Fused multiply-add: a×b+c with a single rounding. One instruction for the inner step of dot products and polynomials.'),
+lw('_mm256_fmsub_ps','vfmsub231ps ymm0, ymm1, ymm2',FL,'FMA','ps',3,(a,b,c)=>a*b-c,'Fused multiply-subtract: a×b−c with a single rounding.'),
+lw('_mm256_fnmadd_ps','vfnmadd231ps ymm0, ymm1, ymm2',FL,'FMA','ps',3,(a,b,c)=>c-a*b,'Negated multiply-add: c − a×b with a single rounding.'),
+lw('_mm256_add_pd','vaddpd ymm0, ymm1, ymm2',FL,'AVX','pd',2,(a,b)=>a+b,'Adds 4 pairs of doubles.'),
+lw('_mm256_mul_pd','vmulpd ymm0, ymm1, ymm2',FL,'AVX','pd',2,(a,b)=>a*b,'Multiplies 4 pairs of doubles.'),
+E('_mm256_hadd_ps','vhaddps ymm0, ymm1, ymm2',FL,'AVX',[R('ps','a'),R('ps','b')],R('ps','r'),v=>{const o=[],s=[];for(const l of[0,4])for(const[k,j]of[[0,0],[0,2],[1,0],[1,2]]){o.push(v[k][l+j]+v[k][l+j+1]);s.push([[k,l+j],[k,l+j+1]])}return{o,s}},'Adds neighbouring float pairs inside each half: a0+a1, a2+a3, b0+b1, b2+b3. Handy for the final sum of a reduction.',{def:[[1,2,3,4,5,6,7,8],[10,20,30,40,50,60,70,80]]}),
+lw('_mm256_rcp_ps','vrcpps ymm0, ymm1',FL,'AVX','ps',1,a=>1/a,'Fast approximate 1/x (about 12 bits of precision on real hardware; this page shows the exact value).',{def:[[1,2,4,8,0.5,3,10,-4]]}),
+lw('_mm256_rsqrt_ps','vrsqrtps ymm0, ymm1',FL,'AVX','ps',1,a=>1/Math.sqrt(a),'Fast approximate 1/√x (about 12 bits of precision on real hardware; this page shows the exact value).',{def:[[1,2,4,9,16,0.25,100,3]]}),
+lw('_mm256_round_ps','vroundps ymm0, ymm1, imm8',FL,'AVX','ps',1,(a,m)=>[rne,Math.floor,Math.ceil,Math.trunc][m&3](a),'Rounds each float to a whole number using the mode in imm. _mm256_floor_ps and _mm256_ceil_ps are this with imm 1 and 2.',{imm:{d:1,max:3,h:m=>'Mode: '+ROUND[m&3]+'. 0 nearest even, 1 floor, 2 ceil, 3 truncate.'},def:[[1.5,2.5,-1.5,-2.5,0.4,-0.6,3.75,-3.25]]}),
+
+lw('_mm256_cvtepi32_ps','vcvtdq2ps ymm0, ymm1',CV,'AVX','ps',1,a=>a,'Converts 8 ints to floats. Very large ints lose precision.',{it:'epi32',def:[[1,-2,3,100,16777217,-7,0,42]]}),
+lw('_mm256_cvttps_epi32','vcvttps2dq ymm0, ymm1',CV,'AVX','epi32',1,a=>toI32(Math.trunc(a)),'Converts floats to ints by cutting off the fraction (the extra t means truncate). Out-of-range values give -2147483648.',{it:'ps',def:[[1.9,-1.9,2.5,-2.5,0.4,3e9,100.99,-0.5]]}),
+lw('_mm256_cvtps_epi32','vcvtps2dq ymm0, ymm1',CV,'AVX','epi32',1,a=>toI32(rne(a)),'Converts floats to ints, rounding to nearest (ties to even).',{it:'ps',def:[[1.9,-1.9,2.5,-2.5,0.4,3.5,100.5,-0.5]]}),
+pm('_mm256_cvtepu8_epi32','vpmovzxbd ymm0, xmm1',CV,'AVX2',[R('epu8','a',16)],R('epi32','r'),()=>rng(8).map(i=>[0,i]),'Widens the low 8 bytes to eight 32-bit ints, filling with zeros (zx = zero extend).',{fmt:'dec',def:[[200,1,2,3,4,5,6,255,9,9,9,9,9,9,9,9]]}),
+pm('_mm256_cvtepi8_epi32','vpmovsxbd ymm0, xmm1',CV,'AVX2',[R('epi8','a',16)],R('epi32','r'),()=>rng(8).map(i=>[0,i]),'Widens the low 8 signed bytes to 32-bit ints, copying the sign (sx = sign extend).',{fmt:'dec',def:[[-56,1,2,3,4,5,6,-1,9,9,9,9,9,9,9,9]]}),
+pm('_mm256_cvtepu8_epi16','vpmovzxbw ymm0, xmm1',CV,'AVX2',[R('epu8','a',16)],R('epi16','r'),()=>rng(16).map(i=>[0,i]),'Widens 16 bytes to 16 unsigned 16-bit lanes. Often the step before multiplying pixel values.',{fmt:'dec'}),
+pm('_mm256_cvtepi16_epi32','vpmovsxwd ymm0, xmm1',CV,'AVX2',[R('epi16','a',16)],R('epi32','r'),()=>rng(8).map(i=>[0,i]),'Widens eight 16-bit ints to 32 bits, keeping the sign.'),
+pm('_mm256_cvtepi32_epi64','vpmovsxdq ymm0, xmm1',CV,'AVX2',[R('epi32','a',16)],R('epi64','r'),()=>rng(4).map(i=>[0,i]),'Widens four 32-bit ints to 64 bits, keeping the sign.'),
+pm('_mm256_cvtps_pd','vcvtps2pd ymm0, xmm1',CV,'AVX',[R('ps','a',16)],R('pd','r'),()=>rng(4).map(i=>[0,i]),'Converts four floats to four doubles.'),
+
+E('_tzcnt_u32','tzcnt eax, ecx',BT,'BMI1',[I('x','u32')],I('r'),v=>{const x=v[0],n=x?31-Math.clz32(x&-x):32;return{o:n,s:[x?[[0,n]]:[]]}},'Counts zeros below the lowest set bit, which is the position of the first 1. In a separator mask it gives the next comma\'s position.',{def:[0x24]}),
+E('_lzcnt_u32','lzcnt eax, ecx',BT,'LZCNT',[I('x','u32')],I('r'),v=>{const n=Math.clz32(v[0]);return{o:n,s:[v[0]?[[0,31-n]]:[]]}},'Counts zeros above the highest set bit. 31 − lzcnt is the position of the top 1.',{def:[0x00480000]}),
+E('_blsr_u32','blsr eax, ecx',BT,'BMI1',[I('x','u32')],I('r','u32'),v=>{const x=v[0],o=(x&(x-1))>>>0;return{o,s:rng(32).map(i=>(o>>>i)&1?[[0,i]]:[])}},'Clears the lowest set bit: x & (x − 1). Paired with tzcnt it walks through every set bit, once per bit.',{def:[0x24]}),
+E('_blsi_u32','blsi eax, ecx',BT,'BMI1',[I('x','u32')],I('r','u32'),v=>{const x=v[0],o=(x&-x)>>>0;return{o,s:rng(32).map(i=>(o>>>i)&1?[[0,i]]:[])}},'Keeps only the lowest set bit: x & −x.',{def:[0x2c]}),
+E('_mm_popcnt_u32','popcnt eax, ecx',BT,'POPCNT',[I('x','u32')],I('r'),v=>({o:bits(v[0]).length,s:[bits(v[0]).map(i=>[0,i])]}),'Counts the set bits. On a separator mask it tells you how many fields end in this block.',{def:[0x24924]}),
+E('_mm_clmulepi64_si128','vpclmulqdq xmm0, xmm1, xmm2, 0',BT,'PCLMUL',[I('quotes','u32')],I('r','u32'),v=>{let o=0,p=0;const s=[];for(let i=0;i<32;i++){p^=(v[0]>>>i)&1;if(p)o|=1<<i;s.push(bits(v[0]).filter(b=>b<=i).map(b=>[0,b]))}return{o:o>>>0,s}},'Carry-less multiply. Multiplying a quote mask by all ones gives its prefix XOR: bit i is 1 when an odd number of quotes come at or before i, meaning inside quotes.',{def:[qmask(TXT)],code:()=>'__m128i r = _mm_clmulepi64_si128(_mm_cvtsi32_si128(quotes), _mm_set1_epi8(-1), 0);'}),
+];
+DB.forEach(e=>{e.h=e.id.replace(/^_+/,'').replace(/_/g,'-');e.short=e.id.replace(/^_mm256_|^_mm_|^_/,'')});
+const compute=(e,vals,imm)=>{
+  const v=e.ins.map((s,k)=>s.k?(s.k==='u32'?vals[k]>>>0:vals[k]):Array.from(view(vals[k],s.t)));
+  const r=e.run(v,imm);
+  if(e.out.k)return{o:r.o,s:r.s};
+  const b=new Uint8Array(e.out.n),ov=view(b,e.out.t);
+  r.o.forEach((x,i)=>{ov[i]=big(e.out.t)?BigInt.asIntN(64,BigInt(x)):Number(x)});
+  return{o:b,s:r.s};
+};
+//UI
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const CATS=['All',LS,IM,CM,LG,SH,SF,FL,CV,BT];
+const st={e:null,v:[],imm:0,cat:'All',fmt:'auto'};
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const textBytes=(s,n)=>{const b=new Uint8Array(n);for(let i=0;i<n;i++)b[i]=i<s.length?s.charCodeAt(i)&255:32;return b};
+const randLanes=(t,n)=>rng(n/W(t)).map(()=>t==='ps'||t==='pd'?rnd(-40,40)/4:t==='epu8'?rnd(0,255):t==='epi8'?rnd(-20,99):t==='epi16'?rnd(-300,300):t==='epu16'?rnd(0,600):big(t)?BigInt(rnd(-500,500)):rnd(-50,50));
+const fillReg=(s,d)=>{if(typeof d==='string')return textBytes(d,s.n);const b=new Uint8Array(s.n),vw=view(b,s.t);(d||randLanes(s.t,s.n)).forEach((x,i)=>{if(i<vw.length)vw[i]=big(s.t)?BigInt(x):x});return b};
+const defaults=(e,random)=>e.ins.map((s,k)=>{const d=random?null:e.def&&e.def[k];if(s.k)return d!=null?d:s.k==='u32'?(random?rnd(0,2**31)>>>0:0x00249248):s.k==='num'?(random?rnd(-40,40)/4:2.5):(random?rnd(32,126):7);return fillReg(s,d)});
+const printable=u=>u===10||(u>=32&&u<127);
+const modeFor=(b,t,e)=>{if(st.fmt!=='auto')return st.fmt;if(W(t)===1&&t!=='ps'){let p=0;for(const u of b)if(printable(u)&&u!==32)p++;if(p>=b.length/2)return'chr'}return e&&e.fmt||'dec'};
+const fmt=(v,t,mode)=>{
+  if(t==='ps'||t==='pd'){v=Number(v);if(Number.isNaN(v))return'NaN';if(!isFinite(v))return v>0?'∞':'−∞';return Number.isInteger(v)?String(v):String(+v.toPrecision(4))}
+  const w=W(t),hx=BigInt.asUintN(w*8,BigInt(v)).toString(16).toUpperCase().padStart(w*2,'0');
+  if(mode==='hex')return hx;
+  if(mode==='chr'&&w===1){const u=Number(v)&255;return u===10?'↵':u===32?'␣':u>32&&u<127?String.fromCharCode(u):hx}
+  return String(v)
+};
+const regLabel=s=>s.k?({int:'int',num:'float',u32:'unsigned (32 bits)'}[s.k]):(s.m?'memory':s.n===16?'__m128':'__m256')+' · '+(32/W(s.t)*s.n/32)+' × '+s.t;
+const typeName=s=>s.k?({int:'int',num:'float',u32:'unsigned'}[s.k]):(s.n===16?'__m128':'__m256')+(s.t==='ps'?'':s.t==='pd'?'d':'i');
+const cellsHTML=(lanes,t,mode,role,r,extra)=>lanes.map((x,j)=>`<i class="c${extra?extra(j):''}" data-r="${r}" data-j="${j}" style="grid-column:span ${W(t)}">${esc(fmt(x,t,mode))}</i>`).join('');
+const regHTML=(s,b,r,e,zero)=>{
+  const t=s.t,lanes=Array.from(view(b,t)),mode=modeFor(b,t,e),per=16/W(t);let h='';
+  for(let row=0;row<s.n/16;row++){
+    const cap=s.n===32&&!s.m?(row?'high 128 bits':'low 128 bits'):`bytes ${row*16}–${row*16+15}`;
+    h+=`<div class="cap">${cap}</div><div class="reg">${cellsHTML(lanes.slice(row*per,row*per+per),t,mode,'',r,zero?j=>zero(row*per+j)?' z':'':null).replace(/data-j="(\d+)"/g,(m,j)=>`data-j="${row*per+ +j}"`)}</div>`
+  }
+  return h
+};
+const bitsHTML=(x,r,lim)=>{let h='';for(let row=0;row<2;row++){h+=`<div class="cap">bits ${row*16}–${row*16+15}</div><div class="reg">`;for(let k=0;k<16;k++){const i=row*16+k,on=(x>>>i)&1;h+=`<i class="c${on?' one':''}${lim&&i>=lim?' z':''}" data-r="${r}" data-j="${i}">${on}</i>`}h+='</div>'}return h+`<div class="val">= 0x${(x>>>0).toString(16).toUpperCase()} = ${x>>>0}</div>`};
+const scalHTML=(s,x,r)=>s.k==='u32'?bitsHTML(x,r):`<div class="scal"><i class="c" data-r="${r}" data-j="0">${esc(x)}${s.k==='int'&&x>=33&&x<127?` ('${esc(String.fromCharCode(x))}')`:''}</i></div>`;
+const fieldText=(s,val)=>{
+  if(s.k==='u32')return'0x'+(val>>>0).toString(16);
+  if(s.k)return String(val);
+  if(W(s.t)===1&&[...val].every(printable))return'"'+[...val].map(u=>u===10?'\\n':String.fromCharCode(u)).join('')+'"';
+  return Array.from(view(val,s.t)).map(x=>fmt(x,s.t,'dec')).join(', ')
+};
+const parseField=(s,str)=>{
+  str=str.trim();
+  if(s.k){const n=s.k==='num'?parseFloat(str):Number(str.startsWith('0b')?parseInt(str.slice(2),2):str);if(!isFinite(n))throw'Enter a number';return s.k==='u32'?n>>>0:s.k==='int'?Math.trunc(n):n}
+  if(str.startsWith('"')){if(W(s.t)!==1)throw'Text works for byte registers only';return textBytes(str.replace(/^"|"$/g,'').replace(/\\n/g,'\n'),s.n)}
+  const parts=str.split(/[\s,]+/).filter(Boolean);if(!parts.length)throw'Enter values separated by commas';
+  const b=new Uint8Array(s.n),vw=view(b,s.t);
+  parts.slice(0,vw.length).forEach((p,i)=>{if(big(s.t))vw[i]=BigInt(p);else{const n=Number(p);if(Number.isNaN(n))throw`"${p}" is not a number`;vw[i]=n}});
+  return b
+};
+const immHelp=e=>typeof e.imm.h==='function'?e.imm.h(st.imm):e.imm.h;
+const code=e=>e.code?e.code(st.imm):`${e.out.k?typeName(e.out):typeName(e.out)} r = ${e.id}(${e.ins.map(s=>s.l).concat(e.imm?[st.imm]:[]).join(', ')});`;
+
+const renderList=()=>{
+  const q=$('#q').value.trim().toLowerCase();
+  const L=DB.filter(e=>(st.cat==='All'||e.c===st.cat)&&(!q||(e.id+' '+e.asm+' '+e.d+' '+e.c).toLowerCase().includes(q)));
+  $('#list').innerHTML=L.map(e=>`<button data-h="${e.h}" class="${st.e===e?'on':''}"><span class="n">${e.short}</span><span class="a">${esc(e.asm.split(' ')[0])} · ${e.x}</span></button>`).join('')||'<p style="color:var(--dusk);padding:8px">No match. Try a shorter word.</p>';
+  $('#count').textContent=`${L.length} of ${DB.length} instructions`;
+};
+$('#cats').innerHTML=CATS.map(c=>`<button data-c="${c}" class="${c==='All'?'on':''}">${c}</button>`).join('');
+
+const select=(e,scroll)=>{
+  st.e=e;st.imm=e.imm?e.imm.d:0;st.v=defaults(e);
+  const v=$('#view');
+  v.innerHTML=`<h2>${e.id}</h2>
+  <div class="tags"><span class="tag x">${e.x}</span><span class="tag">${e.c}</span></div>
+  <p class="desc">${esc(e.d)}</p>
+  <pre class="code"><b>// asm</b>
+${esc(e.asm)}
+<b>// C</b>
+<span id="cl">${esc(code(e))}</span><button id="copy" type="button">Copy</button></pre>
+  <div class="bar"><label for="fmt">Show values as</label><select id="fmt"><option value="auto">Auto</option><option value="dec">Decimal</option><option value="hex">Hex</option><option value="chr">Characters</option></select><button id="rand" type="button">Random inputs</button><button id="reset" type="button">Reset</button></div>
+  ${e.imm?`<div class="imm"><label for="imm">imm8</label><input id="imm" type="number" min="0" max="${e.imm.max}" value="${st.imm}"><input id="immr" type="range" min="0" max="${e.imm.max}" value="${st.imm}" aria-label="imm8 slider" style="flex:1;min-width:120px;padding:0;background:none;border:0"><span class="bin" id="immb"></span><span class="h" id="immh"></span></div>`:''}
+  ${e.ins.map((s,k)=>`<div class="rw"><div class="lab"><b>${s.l}</b> · ${regLabel(s)}</div><div id="g${k}"></div><input class="fld" data-k="${k}" aria-label="Values for ${s.l}"><div class="err" id="e${k}"></div></div>`).join('')}
+  <div class="arrow">↓ ${esc(e.asm.split(' ')[0])}</div>
+  <div class="rw o"><div class="lab"><b>r</b> · ${regLabel(e.out)}</div><div id="go"></div></div>
+  <div id="info">Tap an output box to see where it came from.</div>`;
+  $('#fmt').value=st.fmt;
+  update(true);renderList();
+  if(location.hash!=='#'+e.h)history.replaceState(null,'','#'+e.h);
+  if(scroll&&window.innerWidth<900)v.scrollIntoView({behavior:'smooth',block:'start'});
+};
+const update=(fields)=>{
+  const e=st.e;
+  if(e.imm){$('#immb').textContent='0b'+st.imm.toString(2).padStart(8,'0');$('#immh').textContent=immHelp(e);$('#cl').textContent=code(e)}
+  e.ins.forEach((s,k)=>{$('#g'+k).innerHTML=s.k?scalHTML(s,st.v[k],k):regHTML(s,st.v[k],k,e);if(fields)$(`.fld[data-k="${k}"]`).value=fieldText(s,st.v[k])});
+  const r=compute(e,st.v,st.imm);st.s=r.s;st.o=r.o;
+  const lim=e.id==='_mm256_movemask_ps'?8:0;
+  $('#go').innerHTML=e.out.k?(e.out.k==='u32'?bitsHTML(r.o,'o',lim):scalHTML(e.out,r.o,'o')):regHTML(e.out,r.o,'o',e,j=>!r.s[j]||!r.s[j].length);
+  $('#info').textContent='Tap an output box to see where it came from.';
+};
+const laneVal=(k,j)=>{const s=k==='o'?st.e.out:st.e.ins[k],val=k==='o'?st.o:st.v[k];if(s.k==='u32')return(val>>>j)&1;if(s.k)return val;return fmt(view(val,s.t)[j],s.t,'dec')};
+const showSrc=j=>{
+  document.querySelectorAll('#view .c.src,#view .c.pick').forEach(c=>c.classList.remove('src','pick'));
+  const cell=$(`#go .c[data-j="${j}"]`);if(cell)cell.classList.add('pick');
+  const src=st.s[j]||[];
+  src.forEach(([k,i])=>{const c=$(`#g${k} .c[data-j="${i}"]`);if(c)c.classList.add('src')});
+  const name=st.e.out.k==='u32'?`r bit ${j}`:st.e.out.k?'r':`r[${j}]`;
+  $('#info').textContent=src.length?`${name} = ${laneVal('o',j)}  ←  `+src.map(([k,i])=>{const s=st.e.ins[k];return s.k==='u32'?`${s.l} bit ${i}`:s.k?s.l:`${s.l}[${i}] = ${laneVal(k,i)}`}).join(',  '):`${name} = ${laneVal('o',j)}  ←  nothing (set to zero or unused)`;
+};
+$('#view').addEventListener('click',ev=>{
+  const c=ev.target.closest('#go .c');if(c)return showSrc(+c.dataset.j);
+  if(ev.target.id==='rand'){st.v=defaults(st.e,true);update(true)}
+  if(ev.target.id==='reset')select(st.e);
+  if(ev.target.id==='copy'){const t=$('#cl').textContent+'\n// '+st.e.asm;navigator.clipboard.writeText(t).then(()=>{ev.target.textContent='Copied'},()=>{ev.target.textContent='Copy failed'});setTimeout(()=>{ev.target.textContent='Copy'},1500)}
+});
+$('#view').addEventListener('change',ev=>{
+  const t=ev.target;
+  if(t.id==='fmt'){st.fmt=t.value;update(false)}
+  if(t.classList.contains('fld')){const k=+t.dataset.k;try{st.v[k]=parseField(st.e.ins[k],t.value);$('#e'+k).textContent='';update(false)}catch(err){$('#e'+k).textContent=String(err)}}
+});
+$('#view').addEventListener('input',ev=>{
+  const t=ev.target;
+  if(t.id==='imm'||t.id==='immr'){const n=Math.max(0,Math.min(st.e.imm.max,parseInt(t.value)||0));st.imm=n;(t.id==='imm'?$('#immr'):$('#imm')).value=n;update(false)}
+  if(t.classList.contains('fld'))$('#e'+t.dataset.k).textContent='';
+});
+$('#q').addEventListener('input',renderList);
+$('#cats').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;st.cat=b.dataset.c;document.querySelectorAll('#cats button').forEach(x=>x.classList.toggle('on',x===b));renderList()});
+$('#list').addEventListener('click',ev=>{const b=ev.target.closest('button');if(b)select(DB.find(e=>e.h===b.dataset.h),true)});
+const fromHash=()=>{const e=DB.find(x=>x.h===location.hash.slice(1));if(e&&e!==st.e)select(e)};
+window.addEventListener('hashchange',fromHash);
+
+const OPS={load:'load from memory (address must be aligned)',loadu:'load from memory, any address',store:'store to memory (aligned)',storeu:'store to memory, any address',set1:'fill every lane with one value',set:'set each lane (highest lane first)',setr:'set each lane (lane 0 first)',setzero:'all zeros',broadcastb:'copy byte 0 into every lane',add:'add',adds:'add with saturation (clamp, no wrap)',sub:'subtract',subs:'subtract with saturation',mul:'multiply (even lanes, wide result)',mullo:'multiply, keep low half',mulhi:'multiply, keep high half',madd:'multiply pairs, then add neighbours',maddubs:'multiply unsigned × signed bytes, add neighbours',div:'divide',sqrt:'square root',min:'minimum',max:'maximum',avg:'average, rounded up',abs:'absolute value',sad:'sum of absolute differences',hadd:'add neighbouring pairs',fmadd:'a × b + c, one rounding',fmsub:'a × b − c, one rounding',fnmadd:'c − a × b, one rounding',cmpeq:'compare equal → all-ones mask',cmpgt:'compare greater than → mask',cmp:'compare with a predicate',movemask:'top bit of each lane → integer bits',blend:'pick lanes from a or b by a constant',blendv:'pick lanes from a or b by a mask register',testz:'is (a AND b) all zero?',and:'bitwise AND',or:'bitwise OR',xor:'bitwise XOR',andnot:'(NOT a) AND b',slli:'shift left by a constant',srli:'shift right, fill zeros, by a constant',srai:'shift right, copy sign, by a constant',sllv:'shift left, per-lane counts',srlv:'shift right, per-lane counts',bslli:'shift bytes left within each 128-bit half',bsrli:'shift bytes right within each 128-bit half',alignr:'join two registers and take a byte window',shuffle:'rearrange lanes (within 128-bit halves)',permutevar8x32:'rearrange 8 × 32-bit lanes by an index register, across the whole register',permute4x64:'rearrange 4 × 64-bit lanes by a constant',permute2x128:'choose 128-bit halves from a and b',unpacklo:'interleave low halves of each 128-bit half',unpackhi:'interleave high halves of each 128-bit half',packs:'narrow with signed saturation',packus:'narrow with unsigned saturation',extracti128:'take one 128-bit half',inserti128:'replace one 128-bit half',i32gather:'load lanes from 32-bit indexes (gather)',maskload:'load only masked lanes',round:'round with a mode',floor:'round down',ceil:'round up',rcp:'approximate 1/x',rsqrt:'approximate 1/√x',popcnt:'count set bits',tzcnt:'count trailing zeros',lzcnt:'count leading zeros',blsr:'clear lowest set bit',blsi:'isolate lowest set bit',clmulepi64:'carry-less multiply of 64-bit halves'};
+const TY={epi8:'8-bit signed integers',epi16:'16-bit signed integers',epi32:'32-bit signed integers',epi64:'64-bit signed integers',epu8:'8-bit unsigned integers',epu16:'16-bit unsigned integers',epu32:'32-bit unsigned integers',epu64:'64-bit unsigned integers',ps:'packed single: floats in every lane',pd:'packed double: doubles in every lane',ss:'scalar single: lane 0 only',sd:'scalar double: lane 0 only',si128:'the whole 128-bit register, type ignored',si256:'the whole 256-bit register, type ignored',u32:'a plain 32-bit unsigned int',u64:'a plain 64-bit unsigned int',epi64x:'64-bit integers (x = from a 64-bit int)',ph:'half-precision floats'};
+const PRE={_mm:'128-bit xmm register (SSE / AVX)',_mm256:'256-bit ymm register (AVX / AVX2)',_mm512:'512-bit zmm register (AVX-512)'};
+const decode=()=>{
+  const raw=$('#decin').value.trim();let parts=[];
+  const m=raw.match(/^(_mm512|_mm256|_mm)_(.*)$/);let rest=raw.replace(/^_+/,'');
+  if(m){parts.push([m[1],PRE[m[1]]]);rest=m[2]}
+  const tk=rest.split('_').filter(Boolean),types=[];
+  while(tk.length>1&&TY[tk[tk.length-1]])types.unshift(tk.pop());
+  if(tk.length===1&&TY[tk[0]]&&!m){types.unshift(tk.pop())}
+  const op=tk.join('_');
+  if(op){let d=OPS[op];
+    if(!d&&/^cvtt?/.test(op)){const t=op.match(/^cvt(t?)(.*)$/);d=`convert${t[1]?' with truncation':''}${t[2]?' from '+(TY[t[2]]||t[2]):''} to the type that follows`}
+    if(!d&&/^mask_|^maskz_/.test(op))d='AVX-512 masked version of the operation after it';
+    parts.push([op,d||'operation not in this decoder; look it up in the Intel Intrinsics Guide'])}
+  types.forEach(t=>parts.push([t,TY[t]]));
+  $('#decout').innerHTML=parts.length?parts.map(([t,d])=>`<div class="part"><div class="t">${esc(t)}</div><div class="m">${esc(d)}</div></div>`).join(''):'<p style="color:var(--dusk)">Type a name like _mm256_add_epi32.</p>';
+  const e=DB.find(x=>x.id===raw);
+  $('#decgo').innerHTML=e?`<a href="#${e.h}">Open ${esc(e.id)} in the atlas ↑</a>`:'';
+};
+$('#decin').addEventListener('input',decode);
+
+const CS={t:'epi8',n:32};
+const csv=()=>{
+  const s=$('#csvin').value.replace(/\\n/g,'\n').slice(0,32).padEnd(32,' ');
+  const a=textBytes(s,32),ai=view(a,'epi8');
+  const eq=ch=>{const b=new Uint8Array(32);ai.forEach((x,i)=>{b[i]=x===ch.charCodeAt(0)?255:0});return b};
+  const mm=b=>{let m=0;b.forEach((x,i)=>{if(x&128)m|=1<<i});return m>>>0};
+  const cm=eq(','),nl=eq('\n'),q=mm(eq('"')),seps=(mm(cm)|mm(nl))>>>0;
+  let inside=0,p=0;for(let i=0;i<32;i++){p^=(q>>>i)&1;if(p)inside|=1<<i}inside>>>=0;
+  const keep=(seps&~inside)>>>0;
+  const step=(title,body)=>`<div class="step"><div class="lab">${title}</div>${body}</div>`;
+  const tmp=st.fmt;st.fmt='auto';const textGrid=regHTML(CS,a,'t');st.fmt='hex';
+  let h=step('1 · <b>a</b> = _mm256_loadu_si256(text)',textGrid);
+  h+=step('2 · <b>commas</b> = _mm256_cmpeq_epi8(a, _mm256_set1_epi8(\',\'))',regHTML(CS,cm,'t'));
+  h+=step('3 · <b>newlines</b> = _mm256_cmpeq_epi8(a, _mm256_set1_epi8(\'\\n\'))',regHTML(CS,nl,'t'));
+  st.fmt=tmp;
+  h+=step('4 · <b>seps</b> = _mm256_movemask_epi8(_mm256_or_si256(commas, newlines))',bitsHTML(seps,'t'));
+  h+=step('5 · <b>quotes</b> = _mm256_movemask_epi8(_mm256_cmpeq_epi8(a, \'"\'))',bitsHTML(q,'t'));
+  h+=step('6 · <b>inside</b> = prefix XOR of quotes (vpclmulqdq)',bitsHTML(inside,'t'));
+  h+=step('7 · <b>keep</b> = seps & ~inside (andn)',bitsHTML(keep,'t'));
+  let m=keep,start=0,trip=0,rows='';
+  while(m){const pos=31-Math.clz32(m&-m);trip++;const f=s.slice(start,pos);rows+=`<div class="trip"><span>trip ${trip}</span><span>tzcnt → ${pos} (${s[pos]==='\n'?'newline':'comma'})</span><span class="f">field: ${esc(JSON.stringify(f))}</span></div>`;start=pos+1;m=(m&(m-1))>>>0}
+  rows+=`<div class="trip"><span>after loop</span><span>mask is 0</span><span class="f">carry ${esc(JSON.stringify(s.slice(start).trimEnd()))} into the next block</span></div>`;
+  h+=step('8 · walk <b>keep</b> with tzcnt + blsr',`<div id="trips">${rows}</div>`);
+  $('#csvout').innerHTML=h;
+};
+$('#csvin').value=TXT.replace(/\n/g,'\\n');
+$('#csvin').addEventListener('input',csv);
+
+renderList();decode();csv();
+select(DB.find(x=>x.h===location.hash.slice(1))||DB.find(x=>x.id==='_mm256_cmpeq_epi8'));
+}
+</script>
+</body>
+</html>
